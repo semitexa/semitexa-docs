@@ -710,6 +710,7 @@ bin/semitexa ai:work:approve
 | `--epic` | yes |
 | `--words` | yes |
 | `--by` | yes |
+| `--spec-hash` | yes |
 | `--revoke` | no |
 | `--json` | no |
 
