@@ -269,6 +269,8 @@ bin/semitexa ai:work start \
 
 Write notes for the next working session: record the decision that would otherwise be debated again, the hypothesis already disproved, and the exact next command that restarts the work.
 
+Keep what *done means* in `--spec`, not in `--next-step`. The next step is rewritten every time work stops; the spec is the text the owner approves. `ai:work:approve` stores a hash of it with the owner's words. If the spec is edited afterwards (`ai:work update --id=<task> --spec="<text>"`), `ai:work show` and `ai:work resume` mark the task `spec_changed_since_approval`, and `ai:make-it` lists it as `spec_changed` on the task it names and asks the owner before anything is built on it, until the owner approves it again or the text is put back exactly as it was approved. The spec is compared as text, with line endings normalised and leading and trailing blanks ignored, so only a real edit counts. `--spec=""` takes the spec away, which is a change too. When you approve, name the spec the owner was shown: `ai:work:approve --id=<task> --spec-hash=<spec_hash> --words="<what they said>"`, with the `spec_hash` that `ai:work show` prints (8 characters are enough). The approval is refused if the spec is another one by then. Approving a whole epic (`--epic`) never takes a changed spec on the owner's behalf: such a task stays marked and is named under `spec_changed` in the answer, and is approved with `--id`. A task approved with no spec, and never given one, is never marked.
+
 ## Verify the change, not the whole universe
 
 Run `ai:verify` after a coherent edit:
