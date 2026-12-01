@@ -24,4 +24,4 @@ Domain exceptions carry typed context — field errors for validation failures, 
 
 ## Why this matters
 
-Clients can rely on error structure even when the business path fails. Validation problems stay nested under `error.context.fields`, auth failures keep the same outer shape with only the status changing, and retry guidance appears in both the `Retry-After` header and the machine-readable body. SDKs and dashboards can branch on `error.code` with one parser instead of two.
+Clients can rely on error structure even when the business path fails. Validation problems stay nested under `error.context.errors`, a map of field to messages, with status 422: code `payload_validation` when the request failed the payload's setters or `validate()`, and `validation` when a handler threw `ValidationException`; auth failures keep the same outer shape with only the status changing, and retry guidance appears in both the `Retry-After` header and the machine-readable body. SDKs and dashboards can branch on `error.code` with one parser instead of two.

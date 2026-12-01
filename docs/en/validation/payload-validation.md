@@ -123,8 +123,9 @@ These setters check a value the request sends. A POST that leaves out `email` ne
 - **Status:** 422 Unprocessable Entity.
 - **Body:** `{ "errors": { "fieldName": ["message1", "message2"], ... } }`. It is the same flat body for a `ValidationException` thrown by a setter, a value of the wrong type, and a non-empty map from `validate()`.
 - **Always JSON**, whatever the client asked for, unless the handler implements `invalid()` (next section).
+- **On an `#[ExternalApi]` route** the same failure comes in the API error envelope instead of the flat body: `{ "error": { "code": "payload_validation", "message": ..., "context": { "errors": { "fieldName": [...] } }, "request_id": ..., "docs_url": null } }`, still 422. See [Structured Errors](../api/structured-errors.md).
 
-A `ValidationException` thrown later, from inside `handle()`, is a domain rule and not a malformed request. It gets the domain error envelope, `{ "error": ..., "message": ..., "context": { "errors": {...} } }`, also with 422.
+A `ValidationException` thrown later, from inside `handle()`, is a domain rule and not a malformed request. It gets the domain error envelope, `{ "error": ..., "message": ..., "context": { "errors": {...} } }`, also with 422. On an `#[ExternalApi]` route it is the API envelope with code `validation`.
 
 ## HTML forms
 
