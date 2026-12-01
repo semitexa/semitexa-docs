@@ -689,6 +689,9 @@ bin/semitexa ai:work "<action>"
 | `--take-over` | no |
 | `--context-ref` | yes |
 | `--spec` | yes |
+| `--accept` | yes |
+| `--proves` | yes |
+| `--unproved` | yes |
 | `--next-step` | yes |
 | `--note` | yes |
 | `--no-proof-because` | yes |
