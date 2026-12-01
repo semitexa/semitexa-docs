@@ -269,6 +269,8 @@ bin/semitexa ai:work start \
 
 Write notes for the next working session: record the decision that would otherwise be debated again, the hypothesis already disproved, and the exact next command that restarts the work.
 
+Keep what *done means* in `--spec`, not in `--next-step`. The next step is rewritten every time work stops; the spec is the text the owner approves. `ai:work:approve` stores a hash of it with the owner's words. If the spec is edited afterwards (`ai:work update --id=<task> --spec="<text>"`), `ai:work show`, `ai:work resume` and `ai:make-it` mark the task `spec_changed_since_approval` until the owner approves it again. A task approved with no spec, and never given one, is never marked.
+
 ## Verify the change, not the whole universe
 
 Run `ai:verify` after a coherent edit:
