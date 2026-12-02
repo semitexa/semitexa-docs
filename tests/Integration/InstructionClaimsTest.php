@@ -142,6 +142,19 @@ final class InstructionClaimsTest extends TestCase
         self::assertSame(['packages/semitexa-gone/docs/'], array_column($this->lint('AGENTS.md', "Docs live in `packages/semitexa-gone/docs/`.\n"), 'claim'));
     }
 
+    /** Step 7 of one source for bin/semitexa: the agent docs' header names semitexa/installer now. */
+    #[Test]
+    public function the_installer_s_header_marks_a_scaffold_doc_as_the_ultimate_one_did(): void
+    {
+        foreach ([
+            "# AGENTS.md\n\n> Scaffold doc (`semitexa/installer`). Edit root.\n\nDocs live in `packages/semitexa-gone/docs/`. Run `ai:vanished`.\n",
+            "# AI_REFERENCE.md\n\n> **Source: `semitexa/installer` scaffold.** The installer writes this file.\n\nDocs live in `packages/semitexa-gone/docs/`. Run `ai:vanished`.\n",
+        ] as $doc) {
+            self::assertSame(['ai:vanished'], array_column($this->lint('AGENTS.md', $doc), 'claim'), 'a consumer: the workspace path is not a claim there');
+        }
+        self::assertSame(['packages/semitexa-gone/docs/'], array_column($this->lint('AGENTS.md', "> Scaffold doc (`semitexa/other`).\n\nDocs live in `packages/semitexa-gone/docs/`.\n"), 'claim'), 'another package\'s header is a project\'s own doc');
+    }
+
     #[Test]
     public function a_skill_s_shell_environment_is_not_the_framework_s(): void
     {

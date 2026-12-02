@@ -431,8 +431,10 @@ final class DocumentationClaimLinter
      * `vendor/semitexa/docs/...`, and it is not missing there.
      */
     /**
-     * Whether the file says, in its first lines, that the semitexa/ultimate scaffold ships it
-     * ("Scaffold doc (`semitexa/ultimate`)", "Source: `semitexa/ultimate` scaffold").
+     * Whether the file says, in its first lines, that a framework scaffold ships it
+     * ("Scaffold doc (`semitexa/installer`)", "Source: `semitexa/installer` scaffold"). The
+     * agent docs moved from semitexa/ultimate to semitexa/installer (step 7 of one source for
+     * bin/semitexa); a project still holding the old header is read the same.
      *
      * @param list<string> $lines
      */
@@ -440,7 +442,7 @@ final class DocumentationClaimLinter
     {
         $head = implode("\n", array_slice($lines, 0, 8));
 
-        return preg_match('/scaffold doc \(`semitexa\/ultimate`\)|source: `semitexa\/ultimate` scaffold/i', $head) === 1;
+        return preg_match('/scaffold doc \(`semitexa\/(?:ultimate|installer)`\)|source: `semitexa\/(?:ultimate|installer)` scaffold/i', $head) === 1;
     }
 
     private function pathExists(string $value, string $base, string $projectRoot): bool
