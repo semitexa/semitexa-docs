@@ -76,6 +76,8 @@ The validator detects a module from a changed file path by walking up the direct
       Component/          # #[AsComponent]
       Prompt/             # #[AsPrompt] prompt-catalog definitions (thin: metadata + optional few-shot; Twig body in resources/prompts/)
       Job/                # #[AsScheduledJob] scheduled jobs (feature grouping allowed; elsewhere: module_structure.job_wrong_location)
+      Ui/                 # platform-ui declarations, one directory per role
+        Form/             # #[AsFormSubmitAction] forms (feature grouping allowed; elsewhere: module_structure.form_wrong_location)
       DataProvider/       # SSR DataProvider implementations for deferred slots and #[WithDataProvider] components
       Db/                 # persistence implementation (resource models, mappers, concrete repositories)
         MySQL/            # one storage adapter; declare additional adapters explicitly in the spec
@@ -191,11 +193,13 @@ When **any** file inside a module is in the change list, the validator scans the
 
 ### Determinism
 
-For application modules, the validator never reads source code, namespaces, or class bodies for placement decisions. It uses **only**:
+For application modules, the directory rules never read source code, namespaces, or class bodies. They use **only**:
 
 * directory paths
 * the rule tables in § 7
 * file extension and basename patterns
+
+The declaration rules are the one exception: they decide by what a class declares, not by its path. `module_structure.job_wrong_location` reads each PHP file for `#[AsScheduledJob]` or `ScheduledJobInterface`, and `module_structure.form_wrong_location` reads it for `#[AsFormSubmitAction]`, aliases included. Two files with the same path and name can therefore get different verdicts: only the one that carries the attribute has to live in `Application/Job/` or `Application/Ui/Form/`. The verdict still depends only on the files in the module tree.
 
 For package modules, rule P005 additionally reads `*Command.php` files under package `src/` to identify Symfony/Semitexa console command markers (`#[AsCommand]`, Symfony Console command base classes, or Semitexa `BaseCommand`). This is still deterministic: the verdict depends only on files in the package tree and this document's rules.
 
