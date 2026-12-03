@@ -11,7 +11,7 @@ bin/semitexa test:run
 That is the single entry point. It runs **two phases** end-to-end:
 
 1. **PHPUnit** — starts the test container from `docker-compose.yml` (+ active overlays) and `docker-compose.test.yml`, enforces `APP_ENV=dev`, auto-discovers the root `tests/` tree plus `packages/*/tests/` and `src/modules/*/tests/`, and forwards any extra arguments straight to PHPUnit.
-2. **E2E (Playwright)** — discovers `packages/*/tests/E2E/**/*.spec.ts` and `src/modules/*/tests/E2E/**/*.spec.ts`, brings up the application service, and executes every spec inside a containerized Playwright runner. Skipped if no E2E specs exist or if positional PHPUnit targets were passed.
+2. **E2E (Playwright)** — discovers `packages/*/tests/E2E/**/*.spec.ts` and `src/modules/*/tests/E2E/**/*.spec.ts`, brings up the application service, and executes every spec inside a containerized Playwright runner. Skipped if no E2E specs exist, or if the run is focused: positional PHPUnit targets, or a test selection (`--filter`, `--exclude-filter`, `--group`, `--exclude-group`, `--testsuite`, `--exclude-testsuite`, `--covers`, `--uses`, `--test-suffix`).
 
 If PHPUnit fails, the E2E phase is skipped and the runner exits with PHPUnit's exit code. If E2E fails, the runner exits with the E2E exit code. Either failure surfaces as a non-zero exit from `bin/semitexa test:run`.
 
@@ -38,6 +38,8 @@ Filter by test name:
 ```bash
 bin/semitexa test:run --filter MyFeatureTest
 ```
+
+A filtered run is PHPUnit only: the E2E phase is skipped.
 
 Target a specific file:
 
