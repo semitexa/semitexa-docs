@@ -510,6 +510,8 @@ What stays where it is:
 - templates and assets stay in `View/` and `Static/`;
 - anything that is injected stays in `Application/Service/`, including the form contracts, registries and discovery.
 
+The attribute decides for a form: a class that carries `#[AsFormSubmitAction]` lives in `Application/Ui/Form/` even when something injects it, and the check below reports it anywhere else. Code that a form and a service share goes into a service the form calls.
+
 A form anywhere else is reported as `module_structure.form_wrong_location`:
 - a new form file is an error in `ai:verify`, naming the path it belongs at;
 - an existing one is a warning for one release.
