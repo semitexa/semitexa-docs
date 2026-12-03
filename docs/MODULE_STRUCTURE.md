@@ -76,6 +76,8 @@ The validator detects a module from a changed file path by walking up the direct
       Component/          # #[AsComponent]
       Prompt/             # #[AsPrompt] prompt-catalog definitions (thin: metadata + optional few-shot; Twig body in resources/prompts/)
       Job/                # #[AsScheduledJob] scheduled jobs (feature grouping allowed; elsewhere: module_structure.job_wrong_location)
+      Ui/                 # platform-ui declarations, one directory per role
+        Form/             # #[AsFormSubmitAction] forms (feature grouping allowed; elsewhere: module_structure.form_wrong_location)
       DataProvider/       # SSR DataProvider implementations for deferred slots and #[WithDataProvider] components
       Db/                 # persistence implementation (resource models, mappers, concrete repositories)
         MySQL/            # one storage adapter; declare additional adapters explicitly in the spec
@@ -191,11 +193,13 @@ When **any** file inside a module is in the change list, the validator scans the
 
 ### Determinism
 
-For application modules, the validator never reads source code, namespaces, or class bodies for placement decisions. It uses **only**:
+For application modules, the directory rules never read source code, namespaces, or class bodies. They use **only**:
 
 * directory paths
 * the rule tables in § 7
 * file extension and basename patterns
+
+The declaration rules are the one exception: they decide by what a class declares, not by its path. `module_structure.job_wrong_location` reads each PHP file for `#[AsScheduledJob]` or `ScheduledJobInterface`, and `module_structure.form_wrong_location` reads it for `#[AsFormSubmitAction]`, aliases included. Two files with the same path and name can therefore get different verdicts: only the one that carries the attribute has to live in `Application/Job/` or `Application/Ui/Form/`. The verdict still depends only on the files in the module tree.
 
 For package modules, rule P005 additionally reads `*Command.php` files under package `src/` to identify Symfony/Semitexa console command markers (`#[AsCommand]`, Symfony Console command base classes, or Semitexa `BaseCommand`). This is still deterministic: the verdict depends only on files in the package tree and this document's rules.
 
@@ -214,6 +218,7 @@ Each violation emitted by the validator carries one of these stable, AI-facing c
 | `module_structure.invalid_namespace` | (Reserved) The PSR-4 namespace declared in a class file does not match its directory location. Currently emitted by companion lint commands; the structure validator surfaces directory-level violations. | Update the namespace declaration (or move the file) to match. |
 | `module_structure.undeclared_path` | A path is allowed as a child of its parent rule but the spec lacks a `ModuleStructureRule` of its own — the validator cannot validate its contents. | Add a `ModuleStructureRule(path: '<the path>', …)` entry to the executable spec. |
 | `module_structure.command_wrong_location` | A `*Command.php` file lives outside `Application/Console/Command/` (or any feature-grouping sub-folder of it). | Move the command class into `Application/Console/Command/` and update its namespace. The canonical location is the same for application modules (`src/modules/{Name}/src/Application/Console/Command/`) and packages (`packages/semitexa-{name}/src/Application/Console/Command/`). |
+| `module_structure.form_wrong_location` | A class that carries `#[AsFormSubmitAction]` lives outside `Application/Ui/Form/`. | A new file is an error: create it as `…/src/Application/Ui/Form/<Feature>/<Name>Form.php`; a form named `…Action` keeps that name. An existing form is a warning for one release: move it with its namespace, and update its imports. |
 | `module_structure.job_wrong_location` | A class that carries `#[AsScheduledJob]` or implements `ScheduledJobInterface` lives outside `Application/Job/`. | A new file is an error: create it as `…/src/Application/Job/<Feature>/<Name>Job.php`. An existing job is a warning: move it there together with a data patch that rewrites its stored schedule rows to the new class name. |
 | `module_structure.missing_required_path` | A package is missing a required envelope entry (`composer.json` or `src/`). | Create the missing entry; without `composer.json` the directory is not a Semitexa package. |
 | `module_structure.production_package_pollution` | A demo / sandbox / playground / example / test-app / fake / experimental folder appears anywhere inside a production package (`packages/semitexa-*/`, scanned recursively, except `tests/`). Forbidden names: `Demo`, `Demos`, `Example`, `Examples`, `Playground`, `Playgrounds`, `Sandbox`, `Sandboxes`, `Sample`, `Samples`, `TestApp`, `TestApps`, `Fake`, `Fakes`, `Experimental`, `Experiment`, `Experiments`. | Production packages must not ship demo or experimental code. Move the contents to **`src/modules/<your-demo-name>/`** (the project's local sandbox area). If the contents are test fixtures consumed by the package's `tests/`, relocate them to **`<package>/tests/Fixtures/<name>/`**. If the code is dead, delete it. **Do not** add the name to the spec — the rule is intentional. |
@@ -493,9 +498,29 @@ The rule is intentional and absolute: **do not** add forbidden names to the spec
 
 ### Allowed Application children
 
-Allowed direct children of `Application/`: `Payload`, `Resource`, `Handler`, `Service`, `Console`, `Update`, `Static`, `View`, `Component`, `Prompt`, `Job`, `DataProvider`, `Db`, `Enum`. `Command` is **not** allowed at this level — console commands live under `Application/Console/Command/` (see file-placement rule below). `Application/Enum/` holds application/runtime enums (orchestration modes, runtime states, pipeline phases) — see "Enum placement" above. Sub-feature grouping inside a leaf (e.g. `Application/Service/Customer/`, `Application/Resource/Response/Customer/`) is permitted because those leaves declare `allowFeatureGrouping: true` in the spec; `Application/Enum/` is leaf-only and does **not** allow sub-folders.
+Allowed direct children of `Application/`: `Payload`, `Resource`, `Handler`, `Service`, `Console`, `Update`, `Static`, `View`, `Component`, `Prompt`, `Job`, `Ui`, `DataProvider`, `Db`, `Enum`. `Command` is **not** allowed at this level — console commands live under `Application/Console/Command/` (see file-placement rule below). `Application/Enum/` holds application/runtime enums (orchestration modes, runtime states, pipeline phases) — see "Enum placement" above. Sub-feature grouping inside a leaf (e.g. `Application/Service/Customer/`, `Application/Resource/Response/Customer/`) is permitted because those leaves declare `allowFeatureGrouping: true` in the spec; `Application/Enum/` is leaf-only and does **not** allow sub-folders.
 
 `Application/Job/` is the home for `#[AsScheduledJob]` classes and any other `ScheduledJobInterface` implementation. A scheduled job is an entry point the scheduler worker calls, not a service other code calls, so it has its own directory, with feature grouping (`Application/Job/Cleanup/NightlyCleanupJob.php`). A job anywhere else is reported as `module_structure.job_wrong_location`: a new job file is an error in `ai:verify`, naming the path it belongs at; an existing one is a warning, because the scheduler finds a job by the class name stored in its schedule rows, so moving it means migrating those rows (a data patch) in the same change.
+
+`Application/Ui/<Role>/` is the home for platform-ui declarations. A class goes there when all three hold:
+- platform-ui discovers it by its attribute;
+- nothing injects it;
+- app developers write such classes routinely.
+
+Roles arrive one per release; the first is `Ui/Form/`, for `#[AsFormSubmitAction]` classes. Feature grouping is allowed (`Application/Ui/Form/Auth/ResetPasswordAction.php`). `make:form` writes `Application/Ui/Form/<Name>Form.php`.
+
+What stays where it is:
+- SSR components (`#[AsComponent]`) stay in `Application/Component/`;
+- templates and assets stay in `View/` and `Static/`;
+- anything that is injected stays in `Application/Service/`, including the form contracts, registries and discovery.
+
+The attribute decides for a form: a class that carries `#[AsFormSubmitAction]` lives in `Application/Ui/Form/` even when something injects it, and the check below reports it anywhere else. Code that a form and a service share goes into a service the form calls.
+
+A form anywhere else is reported as `module_structure.form_wrong_location`:
+- a new form file is an error in `ai:verify`, naming the path it belongs at;
+- an existing one is a warning for one release.
+
+A form is found by the name in its attribute, never by its class, so moving one changes only its file, its namespace and the imports of it.
 
 ### Application/Db — persistence implementation layer
 

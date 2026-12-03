@@ -312,9 +312,14 @@ The collector frame opens unconditionally (so a no-op happens whether or not aut
 
 ### A form that declares its own fields
 
-`bin/semitexa make:form --module=Shop --name=ContactUs --fields="name:text!,email:email!,message:textarea" --write` writes three files: a submit action, a partial and a test.
+`bin/semitexa make:form --module=Shop --name=ContactUs --fields="name:text!,email:email!,message:textarea" --write` writes three files:
+- the form, `src/modules/Shop/src/Application/Ui/Form/ContactUsForm.php`;
+- a partial;
+- a test.
 
-The action implements `UiFormFieldsInterface`, so the fields are declared once, in `fields()`:
+Forms live under `Application/Ui/Form/` (see MODULE_STRUCTURE.md); a form elsewhere is reported by `ai:verify` as `module_structure.form_wrong_location`.
+
+The form implements `UiFormFieldsInterface`, so the fields are declared once, in `fields()`:
 - the partial renders them with `ui_form_fields('shop.contact-us')` and `ui_field_props()`;
 - the server checks their rules before `handle()` runs;
 - `handle()` casts the submitted values with the same list, through `UiFieldSet::cast()`.
