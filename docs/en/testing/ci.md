@@ -3,7 +3,7 @@ id: testing/ci
 section: testing
 slug: ci
 title: Tests in CI
-summary: The two commands any CI job runs on a Semitexa project, what the runner needs, and which runner shapes are proven. The framework ships no pipeline file.
+summary: The two commands any CI job runs on a Semitexa project, what the runner needs, which runner shapes are proven, and the pipeline make:ci writes for GitHub or GitLab. The framework ships no pipeline file.
 order: 50
 locale: en
 status: canonical
@@ -16,6 +16,8 @@ keywords:
   - GitHub Actions
   - GitLab
   - Docker
+  - docker:dind
+  - make:ci
 ---
 
 # Tests in CI
@@ -41,6 +43,20 @@ repository. `vendor/` and `.env` are ignored by git, so neither is there, and
 
 A run that names test paths or a `--filter` runs PHPUnit only.
 
+## Write the pipeline
+
+`bin/semitexa make:ci` writes the pipeline for the host you name, and only when
+you ask. Without `--write` it shows the file and writes nothing:
+
+```bash
+bin/semitexa make:ci --host=github --write   # .github/workflows/semitexa.yml
+bin/semitexa make:ci --host=gitlab --write   # .gitlab-ci.yml, docker executor with docker:dind
+bin/semitexa make:ci --host=gitlab --runner=shell --write   # .gitlab-ci.yml, shell executor
+```
+
+The file is yours after that; edit it freely. An existing file is left alone
+unless you add `--force`.
+
 ## What the runner needs
 
 - **A Docker daemon and Docker Compose v2.** Every phase runs in containers: the
@@ -61,7 +77,7 @@ PHP, Composer and Node are not needed on the runner.
 | Runner | Status |
 |---|---|
 | A VM with its own Docker daemon (GitHub-hosted `ubuntu-latest`, a GitLab shell executor on a VM, a self-hosted machine) | **Proven.** Every Semitexa release runs both commands in a clean checkout of a new project on a GitHub-hosted runner, with one E2E spec, and fails the release if either phase fails. |
-| A container runner with its own daemon (GitLab docker executor with `docker:dind`) | Not proven. Under dind the job's directory is the daemon's own, so the mounts should resolve. |
+| A container runner with its own daemon (GitLab docker executor with a `docker:dind` service) | **Proven.** Every release runs both commands in a clean checkout under `/builds`, from a job container that reaches a privileged `docker:dind` service over TCP, as GitLab's docker executor does. This is the shape `make:ci --host=gitlab` writes. |
 | A container runner sharing the host's socket (`/var/run/docker.sock` mounted into the job) | Not expected to work. The daemon resolves mount paths on the host, where the job's directory does not exist. |
 
 ## GitHub Actions
@@ -81,6 +97,51 @@ jobs:
 Playwright writes what it keeps of a failing spec (screenshots, traces) to
 `var/test-results/e2e/`. Upload `var/test-results/` as a job artifact to read
 them after a red run.
+
+## GitLab
+
+GitLab's docker executor runs the job in a container with no Docker daemon of
+its own, so the job brings one: a `docker:dind` service. This is what
+`make:ci --host=gitlab` writes:
+
+```yaml
+stages:
+  - test
+
+semitexa:
+  stage: test
+  image: docker:29-cli
+  services:
+    - name: docker:29-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    SWOOLE_BIND: 0.0.0.0
+  timeout: 1h
+  before_script:
+    - apk add --no-cache bash curl git
+  script:
+    - bin/semitexa install
+    - bin/semitexa test:run
+```
+
+- **The runner must be privileged** (`privileged = true` in its
+  `config.toml`), which `docker:dind` needs. GitLab.com's Linux runners are.
+- **The mounts resolve because GitLab shares `/builds`** between the job and
+  its services, so the daemon sees the project where the job does.
+- **`SWOOLE_BIND: 0.0.0.0`** publishes the app's port on every interface of
+  the daemon's container. The default, `127.0.0.1`, is the daemon's own
+  loopback, which the job (another container) never reaches.
+- **A runner host with Ubuntu's `mysql-server` installed** carries an AppArmor
+  profile for `/usr/sbin/mysqld`. That profile also confines the MySQL nested
+  under dind, which then cannot read its config and never becomes healthy.
+  Unload it on that host:
+  `ln -sf /etc/apparmor.d/usr.sbin.mysqld /etc/apparmor.d/disable/ && apparmor_parser -R /etc/apparmor.d/usr.sbin.mysqld`.
+
+A runner with a shell executor on a host with Docker needs none of this:
+`make:ci --host=gitlab --runner=shell` writes the two commands alone. Put that
+runner's tag under `tags`.
 
 ## What your agent runs
 
