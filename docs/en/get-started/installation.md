@@ -7,7 +7,7 @@ summary: Create the project with the one-line installer, start it, create the da
 order: 10
 locale: en
 status: canonical
-verified_against: 2026.10.03.1952
+verified_against: 2026.12.03.0000
 keywords:
   - install.sh
   - orm:sync
@@ -43,7 +43,7 @@ bin/semitexa orm:sync
 
 1. The installer creates `my-project/` with the Semitexa scaffold and picks the app port.
 2. `server:start` builds the image and starts the stack. The first run takes about a minute because Composer installs the dependencies in the `setup` container. When the app is up it prints its URL.
-3. Open that URL. The default is `http://localhost:9502`; if 9502 was busy at install time, the installer chose a free port in 9501–9599 and wrote it to `.env` as `SWOOLE_PORT`.
+3. Open that URL: `http://<project>.localhost:9502`, where `<project>` is the Compose project name, or else the project directory's name, written as one DNS label (`my-project`). Browsers resolve any `*.localhost` name to this machine themselves. If 9502 was busy at install time, the installer chose a free port in 9501–9599 and wrote it to `.env` as `SWOOLE_PORT`. `http://localhost:<port>` opens the app too, but not the developer tools; see [Who can open the Observatory](../cli/ai-tooling.md#who-can-open-the-observatory).
 4. `orm:sync` creates the database tables. The installed stack runs MySQL, Redis and NATS next to the app.
 
 `.env.default` is the committed baseline. Create or edit `.env` only for overrides on this machine, and do not commit it.

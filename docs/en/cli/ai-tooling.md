@@ -7,7 +7,7 @@ summary: Semitexa Dev is the project-aware layer for orientation, planning, stru
 order: 50
 locale: en
 status: canonical
-verified_against: 2026.09.19.1020
+verified_against: 2026.12.03.0000
 aliases:
   - AI tooling
   - agent tooling
@@ -180,6 +180,18 @@ The three views serve different questions:
 A request made with `?__trace=1` records a full waterfall. The same trace is available to humans at `/__trace` and to agents through `ai:observe show`.
 
 The Observatory also shows the code's structure: its **graph** mode browses the project graph, and links a class to the recent traces that ran it. See [Browsing the Graph](../project-graph/viewer.md).
+
+### Who can open the Observatory
+
+In dev mode the developer surfaces under `/__`, including the Observatory, the Explorer sandbox and the UI Workbench, answer without a sign-in. They answer only the machine the project runs on, and every other caller gets a 404:
+
+- **Allowed:** a browser on that machine at `http://<project>.localhost:<port>`, the URL `server:start` prints, or a command run inside the app container.
+- **Refused:** `http://localhost:<port>` or `http://127.0.0.1:<port>` from the host. Seen from the container, that request looks exactly like one sent by a proxy on the same machine (nginx's default `proxy_pass http://127.0.0.1:<port>`), which would let every visitor of a public server in. Use the `*.localhost` name instead.
+- **Refused:** another machine on the network, a page on another site, and a visitor forwarded by a proxy that names them in `X-Forwarded-For`.
+
+To open the Observatory from another machine on purpose, set `SEMITEXA_OBSERVATORY_TOKEN` and send it as the `X-Observatory-Token` header. On a server that runs dev mode on purpose, `SEMITEXA_DEV_SURFACES=off` closes the surfaces to every caller; the Observatory still opens with the token, the Workbench does not.
+
+Do not serve a dev-mode project to the internet. Nothing in a request tells apart a proxy that passes the visitor's `Host` through and forwards no address.
 
 When a recorded request needs controlled reproduction, replay it in the development sandbox:
 
