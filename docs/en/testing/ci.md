@@ -128,6 +128,9 @@ semitexa:
 
 - **The runner must be privileged** (`privileged = true` in its
   `config.toml`), which `docker:dind` needs. GitLab.com's Linux runners are.
+  A privileged job has root on the runner host, so on a runner of your own
+  use a dedicated one, ideally a fresh VM per job, and let only trusted
+  jobs run on it (protected branches, for example).
 - **The mounts resolve because GitLab shares `/builds`** between the job and
   its services, so the daemon sees the project where the job does.
 - **`SWOOLE_BIND: 0.0.0.0`** publishes the app's port on every interface of
@@ -138,6 +141,18 @@ semitexa:
   under dind, which then cannot read its config and never becomes healthy.
   Unload it on that host:
   `ln -sf /etc/apparmor.d/usr.sbin.mysqld /etc/apparmor.d/disable/ && apparmor_parser -R /etc/apparmor.d/usr.sbin.mysqld`.
+  That also lifts the confinement from the host's own MySQL, if it runs one:
+  a runner host is better without one.
+
+**The daemon in this file takes connections without TLS** (`tcp://docker:2375`,
+`DOCKER_TLS_CERTDIR: ""`). That is safe where the job's network is its own:
+GitLab.com, or a self-managed runner with per-job networking
+(`FF_NETWORK_PER_BUILD`). On a self-managed runner whose jobs share Docker's
+default bridge, another job could reach this daemon and what it runs. There,
+turn per-job networking on, or switch the service to TLS: drop
+`DOCKER_TLS_CERTDIR: ""` and use `DOCKER_HOST: tcp://docker:2376` with
+`DOCKER_TLS_VERIFY: 1` and `DOCKER_CERT_PATH: /certs/client`, as GitLab's
+[Docker executor guide](https://docs.gitlab.com/ci/docker/using_docker_build/) describes.
 
 A runner with a shell executor on a host with Docker needs none of this:
 `make:ci --host=gitlab --runner=shell` writes the two commands alone. Put that
