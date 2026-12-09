@@ -110,7 +110,7 @@ When nginx, a load balancer or another proxy stands in front of the app and the 
 TRUSTED_PROXIES=172.18.0.1
 ```
 
-Behind Cloudflare, let your proxy resolve the client. nginx does it with `set_real_ip_from` for each of Cloudflare's ranges and `real_ip_header CF-Connecting-IP`; the proxy then passes the client on in `X-Forwarded-For`, and `TRUSTED_PROXIES` names only your proxy. `CF-Connecting-IP` is written by Cloudflare alone, which is why the edge reads that header and not `X-Forwarded-For`.
+Behind Cloudflare, let your proxy resolve the client. nginx does it with `set_real_ip_from` for each of Cloudflare's ranges and `real_ip_header CF-Connecting-IP`; the proxy then passes the client on in `X-Forwarded-For`, and `TRUSTED_PROXIES` names only your proxy. On your zone's requests Cloudflare sets `CF-Connecting-IP` to the visitor, which is why the edge reads that header and not `X-Forwarded-For`. The caveat above holds here too: another account's Worker that calls your origin directly sets that header itself, so only zone-level Authenticated Origin Pulls or a Tunnel make it the visitor.
 
 Do not let Cloudflare reach the app directly with its ranges in `TRUSTED_PROXIES`. The app reads `X-Forwarded-For`, not `CF-Connecting-IP`, and walks it from the right past every trusted hop. Cloudflare's ranges are shared by every Cloudflare customer: a request that passes through Cloudflare from another account's Worker arrives from an address in them too, so a hop the client wrote could be taken for the visitor. Put the edge or a proxy of your own in front.
 
