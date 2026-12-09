@@ -115,7 +115,7 @@ Once a target is chosen, every run, successful or not, writes `var/log/deploymen
 ### What it does not do
 
 - It is for a first deployment only. Running it against a used path needs `--force-reinitialize`, which deletes that directory.
-- It sets up no TLS, reverse proxy, DNS record or firewall. The app answers plain HTTP on `SWOOLE_PORT`.
+- It sets up no TLS, reverse proxy, DNS record or firewall. The app answers plain HTTP on `SWOOLE_PORT`. The project's edge does TLS and the proxy once `EDGE_DOMAINS` is set: see [Serving on the internet, and behind Cloudflare](edge.md).
 - It puts only `APP_ENV`, `APP_DEBUG`, `APP_SECRET` and the domain into the server's `.env`. Everything else comes from `.env.default`, including database credentials. Pass production values with `--remote-env-file`.
 - It does not install the auto-deploy timer.
 
