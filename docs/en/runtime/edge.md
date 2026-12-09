@@ -3,7 +3,7 @@ id: runtime/edge
 section: runtime
 slug: edge
 title: Serving on the Internet, and Behind Cloudflare
-summary: The edge (Caddy in front of the app, turned on by EDGE_DOMAINS) takes ports 80 and 443 and gets the certificates. Behind Cloudflare's proxy, EDGE_TRUST=cloudflare finds the real client. Also covered: what TRUSTED_PROXIES must say behind a proxy of your own, and the Cloudflare settings that break a live page.
+summary: The edge (Caddy in front of the app, turned on by EDGE_DOMAINS) takes ports 80 and 443 and gets the certificates. Behind Cloudflare's proxy, EDGE_TRUST=cloudflare finds the real client, and EDGE_TRUST=cloudflare-aop also proves the request came through your own zone. Also covered: what TRUSTED_PROXIES must say behind a proxy of your own, and the Cloudflare settings that break a live page.
 order: 105
 locale: en
 status: canonical
@@ -17,6 +17,8 @@ keywords:
   - docker-compose.edge.yml
   - Cloudflare
   - CF-Connecting-IP
+  - Authenticated Origin Pulls
+  - cloudflare-aop
   - X-Forwarded-For
   - reverse proxy
 ---
@@ -42,7 +44,7 @@ EDGE_DOMAINS="example.com www.example.com"
 |---|---|---|
 | `EDGE_DOMAINS` | (unset: no edge) | The domains served, space-separated. Each gets a certificate. |
 | `EDGE_ISSUER` | `letsencrypt` | `letsencrypt`, `letsencrypt-http01` (no TLS-ALPN challenge), or `internal` (a local CA, for a rehearsal). |
-| `EDGE_TRUST` | `none` | Whose client-address header to believe: `none` or `cloudflare`. |
+| `EDGE_TRUST` | `none` | Whose client-address header to believe: `none`, `cloudflare` or `cloudflare-aop`. |
 | `EDGE_TRUSTED_PROXIES` | the edge's address | What the app's `TRUSTED_PROXIES` is while the edge runs. |
 
 What the edge does on every request, in this order:
@@ -79,7 +81,36 @@ The edge then believes `CF-Connecting-IP`, but only from Cloudflare's published 
 
 Rate limits, sign-in limits and the SSE per-address cap then count the real visitor, as long as only your zone reaches the edge.
 
-Cloudflare's ranges say that a request came through Cloudflare, not that it came through your zone: every Cloudflare customer shares them. A Worker in another account can call your origin directly, by its address, and set `CF-Connecting-IP` to any value. The edge believes it, and the limits then count an address the sender chose, either to escape a limit or to use up someone else's. The edge cannot yet tell your zone's requests from another account's: it checks no certificate of your zone's. Cloudflare's [Authenticated Origin Pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/) describe how an origin can do that.
+Cloudflare's ranges say that a request came through Cloudflare, not that it came through your zone: every Cloudflare customer shares them. A Worker in another account can call your origin directly, by its address, and set `CF-Connecting-IP` to any value. Under `EDGE_TRUST=cloudflare` the edge believes it, and the limits then count an address the sender chose, either to escape a limit or to use up someone else's. `EDGE_TRUST=cloudflare-aop` closes that.
+
+### Proving the request came through your zone
+
+With [Authenticated Origin Pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/) (AOP), Cloudflare presents a client certificate on every connection it opens to your origin. With a certificate of your own, uploaded to your zone, only your zone can present it. Cloudflare's shared AOP certificate proves nothing here, because any account can turn it on and present the same one.
+
+```dotenv
+EDGE_TRUST=cloudflare-aop
+```
+
+The edge believes `CF-Connecting-IP` from the same ranges as under `cloudflare`, and in addition:
+- **The handshake requires the certificate.** A TLS connection that shows no certificate signed by `docker/edge/origin-pull/ca.pem` ends in the handshake ("certificate required"); one signed by another CA ends with "unknown ca". This holds for `EDGE_DOMAINS`, for a site in `sites/*.caddy` that imports `semitexa_tls`, and for the shadow catch-all.
+- **The guard covers the rest.** A request on a connection that showed no certificate is dropped before it reaches the app. That covers a site whose own `tls` block leaves the certificate out, and plain HTTP on port 80, where there is no handshake. The redirect from HTTP to HTTPS still answers there.
+- **One site's handshake cannot reach another.** With client certificates asked for, Caddy answers 421 to a request whose `Host` is not the name the handshake asked for.
+- **The edge does not start without `ca.pem`.** Caddy refuses to load the configuration. A stopped edge is noticed at once, which an edge that believes anyone is not.
+
+To turn it on, in this order:
+1. **Make a CA and a client certificate**, off the server. The commands are in `docker/edge/origin-pull/.gitignore`. The client certificate needs `extendedKeyUsage=clientAuth`. Keep the CA's key off the server and out of git.
+2. **Upload the client certificate and its key to your zone** as its own AOP certificate (zone-level or per-hostname), and turn AOP on, as Cloudflare's AOP documentation describes. This is safe while the edge still runs `cloudflare`: that mode asks for no certificate.
+3. **Put `ca.pem` in `docker/edge/origin-pull/`** on the server.
+4. **Set `EDGE_TRUST=cloudflare-aop`** and start the edge again.
+5. **Check it from outside.** A request straight to the origin, with no certificate, must fail in the handshake, and the site through Cloudflare must still answer:
+
+   ```bash
+   curl -k --resolve example.com:443:<origin-ip> https://example.com/
+   ```
+
+Once it is on, a DNS-only (grey-cloud) record that points at the edge stops working: its visitors have no certificate to show. Turn AOP on before switching the edge, or Cloudflare itself is refused and your visitors see Cloudflare's error page.
+
+The `cloudflare` mode stays as it was, so an update never stops a running edge that has no `ca.pem`. Its trust files (`docker/edge/trust/cloudflare.caddy`, `cloudflare.site.caddy`) say why it is not enough.
 
 **Without `EDGE_TRUST=cloudflare`, every visitor is Cloudflare.** A handful of Cloudflare addresses share one counter, so one visitor's failed sign-ins lock out everyone who arrives through the same Cloudflare node.
 
