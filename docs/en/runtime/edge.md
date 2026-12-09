@@ -79,7 +79,7 @@ The edge then believes `CF-Connecting-IP`, but only from Cloudflare's published 
 
 Rate limits, sign-in limits and the SSE per-address cap then count the real visitor, as long as only your zone reaches the edge.
 
-Cloudflare's ranges say that a request came through Cloudflare, not that it came through your zone: every Cloudflare customer shares them. A Worker in another account can call your origin directly, by its address, and set `CF-Connecting-IP` to any value. The edge believes it, and the limits then count an address the sender chose, either to escape a limit or to use up someone else's. The edge cannot yet tell your zone's requests from another account's. Cloudflare's answer is zone-level Authenticated Origin Pulls, or a Cloudflare Tunnel with the origin's ports closed to everyone else. Global Authenticated Origin Pulls use one certificate for every account, so they do not identify your zone.
+Cloudflare's ranges say that a request came through Cloudflare, not that it came through your zone: every Cloudflare customer shares them. A Worker in another account can call your origin directly, by its address, and set `CF-Connecting-IP` to any value. The edge believes it, and the limits then count an address the sender chose, either to escape a limit or to use up someone else's. The edge cannot yet tell your zone's requests from another account's: it checks no certificate of your zone's. Cloudflare's [Authenticated Origin Pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/) describe how an origin can do that.
 
 **Without `EDGE_TRUST=cloudflare`, every visitor is Cloudflare.** A handful of Cloudflare addresses share one counter, so one visitor's failed sign-ins lock out everyone who arrives through the same Cloudflare node.
 
@@ -96,9 +96,8 @@ Cloudflare's ranges say that a request came through Cloudflare, not that it came
   - An SSE stream sends a heartbeat comment every 20 seconds (`SseTransportModePolicy::HEARTBEAT_INTERVAL_SECONDS`), so it stays open. A live stream measured through Cloudflare on semitexa.com on 2026-12-09 ran past 140 seconds, longer than the timeout, with a heartbeat at every 20th second, unbuffered.
   - Keep the heartbeat under 125 seconds, and keep any proxy timeout between Cloudflare and the app above it.
 - **Web Analytics injects a script.** With Cloudflare Web Analytics (RUM) on, Cloudflare adds a `static.cloudflareinsights.com/beacon.min.js` script tag to every proxied HTML page. The app did not write that tag: a page served through Cloudflare differs from the same page fetched from the origin by that one line.
-  - A `Content-Security-Policy` blocks it unless `script-src` allows `https://static.cloudflareinsights.com/beacon.min.js`. The browser then reports a violation on every page.
-  - The script sends its beacons to your own domain, so `connect-src` must include `'self'` as well.
-  - Either turn RUM off, or allow both.
+  - A page with a `Content-Security-Policy` may block it, and the browser then reports a violation on every page. What the policy must allow is in Cloudflare's [Web Analytics FAQ](https://developers.cloudflare.com/web-analytics/faq/).
+  - If you do not use Web Analytics, turn RUM off.
 - **HTML is not cached.** Cloudflare caches by file extension: images, CSS and JavaScript, not HTML (`cf-cache-status: DYNAMIC`). Keep it that way. A "Cache Everything" rule would serve one visitor's page, with their session's content, to the next one.
 
 ## A proxy of your own instead of the edge
@@ -110,7 +109,7 @@ When nginx, a load balancer or another proxy stands in front of the app and the 
 TRUSTED_PROXIES=172.18.0.1
 ```
 
-Behind Cloudflare, let your proxy resolve the client. nginx does it with `set_real_ip_from` for each of Cloudflare's ranges and `real_ip_header CF-Connecting-IP`; the proxy then passes the client on in `X-Forwarded-For`, and `TRUSTED_PROXIES` names only your proxy. On your zone's requests Cloudflare sets `CF-Connecting-IP` to the visitor, which is why the edge reads that header and not `X-Forwarded-For`. The caveat above holds here too: another account's Worker that calls your origin directly sets that header itself, so only zone-level Authenticated Origin Pulls or a Tunnel make it the visitor.
+Behind Cloudflare, let your proxy resolve the client. nginx does it with `set_real_ip_from` for each of Cloudflare's ranges and `real_ip_header CF-Connecting-IP`; the proxy then passes the client on in `X-Forwarded-For`, and `TRUSTED_PROXIES` names only your proxy. On your zone's requests Cloudflare sets `CF-Connecting-IP` to the visitor, which is why the edge reads that header and not `X-Forwarded-For`. The caveat above holds here too: another account's Worker that calls your origin directly sets that header itself.
 
 Do not let Cloudflare reach the app directly with its ranges in `TRUSTED_PROXIES`. The app reads `X-Forwarded-For`, not `CF-Connecting-IP`, and walks it from the right past every trusted hop. Cloudflare's ranges are shared by every Cloudflare customer: a request that passes through Cloudflare from another account's Worker arrives from an address in them too, so a hop the client wrote could be taken for the visitor. Put the edge or a proxy of your own in front.
 
