@@ -77,9 +77,9 @@ EDGE_TRUST=cloudflare
 
 The edge then believes `CF-Connecting-IP`, but only from Cloudflare's published ranges (`docker/edge/trust/cloudflare.caddy`, read from cloudflare.com/ips on 2026-12-03 and kept current by `bin/semitexa update`). Any other peer sending that header is ignored. `X-Forwarded-For` is not read, because the client writes its leftmost entry, through Cloudflare too.
 
-Rate limits, sign-in limits and the SSE per-address cap then count the real visitor.
+Rate limits, sign-in limits and the SSE per-address cap then count the real visitor, as long as only your zone reaches the edge.
 
-Cloudflare's ranges say that a request came through Cloudflare, not that it came through your zone: they are shared by every Cloudflare customer. The edge does not tell your zone's requests from another account's; the address it reads is still the one Cloudflare saw connect, so the limits count the right client.
+Cloudflare's ranges say that a request came through Cloudflare, not that it came through your zone: every Cloudflare customer shares them. A Worker in another account can call your origin directly, by its address, and set `CF-Connecting-IP` to any value. The edge believes it, and the limits then count an address the sender chose, either to escape a limit or to use up someone else's. The edge cannot yet tell your zone's requests from another account's. Cloudflare's answer is zone-level Authenticated Origin Pulls, or a Cloudflare Tunnel with the origin's ports closed to everyone else. Global Authenticated Origin Pulls use one certificate for every account, so they do not identify your zone.
 
 **Without `EDGE_TRUST=cloudflare`, every visitor is Cloudflare.** A handful of Cloudflare addresses share one counter, so one visitor's failed sign-ins lock out everyone who arrives through the same Cloudflare node.
 
@@ -92,12 +92,13 @@ Cloudflare's ranges say that a request came through Cloudflare, not that it came
   - With `EDGE_ISSUER` set to `letsencrypt`, the edge tries both challenges and gets there.
   - `letsencrypt-http01` skips the TLS-ALPN challenge that cannot succeed. Every failed validation counts toward Let's Encrypt's limits.
 - **Live pages work through the proxy.**
-  - On Cloudflare's free plan, a response that sends nothing for 100 seconds is cut (error 524).
-  - An SSE stream sends a heartbeat comment every 20 seconds (`SseTransportModePolicy::HEARTBEAT_INTERVAL_SECONDS`), so it stays open. A live stream measured through Cloudflare on semitexa.com on 2026-12-09 ran past 140 seconds with a heartbeat at every 20th second, unbuffered.
-  - Keep the heartbeat under 100 seconds, and keep any proxy timeout between Cloudflare and the app above it.
+  - Cloudflare cuts a response that sends nothing for 125 seconds, its default Proxy Read Timeout (error 524). Only Enterprise plans can raise it.
+  - An SSE stream sends a heartbeat comment every 20 seconds (`SseTransportModePolicy::HEARTBEAT_INTERVAL_SECONDS`), so it stays open. A live stream measured through Cloudflare on semitexa.com on 2026-12-09 ran past 140 seconds, longer than the timeout, with a heartbeat at every 20th second, unbuffered.
+  - Keep the heartbeat under 125 seconds, and keep any proxy timeout between Cloudflare and the app above it.
 - **Web Analytics injects a script.** With Cloudflare Web Analytics (RUM) on, Cloudflare adds a `static.cloudflareinsights.com/beacon.min.js` script tag to every proxied HTML page. The app did not write that tag: a page served through Cloudflare differs from the same page fetched from the origin by that one line.
-  - A `Content-Security-Policy` that does not allow that host blocks the script, and the browser reports a violation on every page.
-  - Turn RUM off, or allow the host.
+  - A `Content-Security-Policy` blocks it unless `script-src` allows `https://static.cloudflareinsights.com/beacon.min.js`. The browser then reports a violation on every page.
+  - The script sends its beacons to your own domain, so `connect-src` must include `'self'` as well.
+  - Either turn RUM off, or allow both.
 - **HTML is not cached.** Cloudflare caches by file extension: images, CSS and JavaScript, not HTML (`cf-cache-status: DYNAMIC`). Keep it that way. A "Cache Everything" rule would serve one visitor's page, with their session's content, to the next one.
 
 ## A proxy of your own instead of the edge
