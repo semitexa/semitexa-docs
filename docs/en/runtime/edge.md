@@ -93,13 +93,14 @@ EDGE_TRUST=cloudflare-aop
 
 The edge believes `CF-Connecting-IP` from the same ranges as under `cloudflare`, and in addition:
 - **The handshake requires the certificate.** A TLS connection that shows no certificate signed by `docker/edge/origin-pull/ca.pem` ends in the handshake ("certificate required"); one signed by another CA ends with "unknown ca". This holds for `EDGE_DOMAINS`, for a site in `sites/*.caddy` that imports `semitexa_tls`, and for the shadow catch-all.
-- **The guard covers the rest.** A request on a connection that showed no certificate is dropped before it reaches the app. That covers a site whose own `tls` block leaves the certificate out, and plain HTTP on port 80, where there is no handshake. The redirect from HTTP to HTTPS still answers there.
+- **The guard covers the rest.** A request on a connection that showed no certificate is dropped before it reaches the app. That covers a site whose own `tls` block leaves the certificate out, and plain HTTP on port 80, where there is no handshake. The redirect from HTTP to HTTPS still answers there. The guard checks that a certificate was shown, not who signed it: a site in `sites/*.caddy` with a `client_auth` of its own must trust only `ca.pem` (import `semitexa_trust_tls`), or it lets in whatever that block accepts.
 - **One site's handshake cannot reach another.** With client certificates asked for, Caddy answers 421 to a request whose `Host` is not the name the handshake asked for.
 - **The edge does not start without `ca.pem`.** Caddy refuses to load the configuration. A stopped edge is noticed at once, which an edge that believes anyone is not.
 
 To turn it on, in this order:
 1. **Make a CA and a client certificate**, off the server. The commands are in `docker/edge/origin-pull/.gitignore`. The client certificate needs `extendedKeyUsage=clientAuth`. Keep the CA's key off the server and out of git.
 2. **Upload the client certificate and its key to your zone** as its own AOP certificate (zone-level or per-hostname), and turn AOP on, as Cloudflare's AOP documentation describes. This is safe while the edge still runs `cloudflare`: that mode asks for no certificate.
+   - **Check every hostname the edge serves for a per-hostname AOP certificate.** Cloudflare presents a hostname's own certificate in place of the zone-level one, so a per-hostname certificate signed by another CA fails that hostname's handshake once the edge switches. Replace it with one signed by your CA, or remove it ([per-hostname AOP](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/)).
 3. **Put `ca.pem` in `docker/edge/origin-pull/`** on the server.
 4. **Set `EDGE_TRUST=cloudflare-aop`** and start the edge again.
 5. **Check it from outside.** A request straight to the origin, with no certificate, must fail in the handshake, and the site through Cloudflare must still answer:
