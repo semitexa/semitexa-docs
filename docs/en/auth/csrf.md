@@ -56,7 +56,15 @@ one: a page that renders `csrf_field()` does, and so does a page that streams. A
 session cookie is not checked, so a guest form that sends no token (neither `csrf_field()` nor
 an `_csrf` input holding `csrf_token()`) works only while the POST carries no session cookie,
 and is refused with 403 for anyone who has a session, including a visitor who opened a page
-that streams; `bin/semitexa lint:templates` refuses such a form. Up to `2026.11.25.0522` every
+that streams; `bin/semitexa lint:templates` refuses such a form. A form that posts to another
+site (a payment page) must not carry the token, which would go to that site with it: an action
+written as an absolute URL is taken for one by the lint, and an action that begins with Twig and
+holds one (`action="{{ payment_url }}"`) is marked with a bare `data-csrf-external`, the author's
+word the lint takes, on the `<form>`, or on the button whose `formaction` it is, in a tag with no
+`{% %}` in it. An action that begins with a path is this app's, marked or not. The lint skipping
+a form does not exempt it from the check: a form that posts to this app needs the token however
+its action is written, an absolute URL of the app's own host included, so write this app's
+actions as paths. Up to `2026.11.25.0522` every
 response sets a session cookie, so such a form is refused for every visitor after their first
 page. Do not cache a fragment with `csrf_field()` inside it: the cached token is the one it was
 first rendered with, so the form is refused with 403 for every other visitor who has a session.
