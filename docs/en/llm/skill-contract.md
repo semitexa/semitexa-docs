@@ -2,153 +2,175 @@
 id: llm/skill-contract
 section: llm
 slug: skill-contract
-title: AsAiSkill Contract
-summary: What a class must satisfy to be discovered and invoked as an AI skill.
+title: Tool and App Contract
+summary: What a class must satisfy to be discovered as a tool an agent may call, or as an app the shell opens.
 order: 50
 locale: en
 status: canonical
-verified_against: 2026.09.19.1020
+verified_against: 2026.12.09.0110
 keywords:
-  - AsAiSkill
-  - skill
+  - AsTool
+  - AsApp
+  - tool
   - contract
 ---
 
-# AsAiSkill Contract
+# Tool and App Contract
 
-platform-ui integrates with `semitexa/llm` via the **tool-use model**: commands annotated with `#[AsAiSkill]` are automatically discoverable by the Planner (`semitexa/llm/src/Planner/`) and executable by the `SkillExecutor`. Users interact in prose ("create a skin about sunset at sea"); the LLM routes to `skins:generate`.
+Commands and classes annotated with core's `#[AsTool]` (`Semitexa\Core\Tool`) are discoverable by the Planner and executable by the `SkillExecutor`. Users interact in prose ("create a skin about sunset at sea"), and the LLM routes to `skins:generate`. The same declaration is what an MCP client is offered on the `mcp` surface. `#[AsAiSkill]` from `semitexa/llm` still works as a deprecated shim for two releases.
 
-## Skills shipped in v1
+## Tools shipped by platform-ui
 
 Inspect the live registry:
 ```bash
-bin/semitexa ai:skills --json
+bin/semitexa ai:tools --json     # every tool: surfaces, MCP hints, confirmation
+bin/semitexa ai:skills --json    # what the assistant's planner is shown
 ```
 
 ### `skins:generate`
 
-- **riskLevel**: `Low`
+- **hints**: `destructive: false`
 - **confirmation**: `WhenMutating` (asks before `--write`)
 - **supportsDryRun**: `true`
-- **argumentPolicy**: `Allowlisted` — `algorithm`, `hex`, `prompt`, `name`, `mode`, `write`
-- **executionKind**: `DirectCommand`
+- **exposeArguments**: `algorithm`, `hex`, `prompt`, `name`, `write`
+- **operatorOnly**: `true`
 
 ### `skins:explain-prompt`
 
-- **riskLevel**: `Low`
-- **confirmation**: `Never` (read-only)
+- **hints**: `destructive: false`
+- **confirmation**: `Never` (writes nothing)
 - **supportsDryRun**: `false`
-- **argumentPolicy**: `Allowlisted` — `prompt` (required)
+- **exposeArguments**: `prompt` (required)
+- **operatorOnly**: `true`
 
-### `skins:refine` — not a skill
+### `skins:refine`: not a tool
 
-Refinement is an operator tool, not a Planner route. `skin:refine` has no `#[AsAiSkill]` attribute, so prose like "make it darker" reaches `skin:generate` (fresh regeneration from prompt) rather than `skin:refine`. Add the attribute in a consumer project if you want LLM-driven refinement routing.
+Refinement is an operator command, not a Planner route. `skins:refine` has no `#[AsTool]` attribute, so prose like "make it darker" reaches `skins:generate` (fresh regeneration from a prompt) rather than `skins:refine`. Add the attribute in a consumer project if you want LLM-driven refinement routing.
 
-## Adding a skill to a consumer project
+## Adding a tool to a consumer project
 
-Any Console command can become a skill. Annotate with `#[AsAiSkill]` and the registry picks it up.
+Any console command can become a tool. Annotate it with `#[AsTool]` and the registry picks it up.
 
 ```php
 use Semitexa\Core\Attribute\AsCommand;
-use Semitexa\Llm\Attribute\AsAiSkill;
-use Semitexa\Llm\Policy\{AiRiskLevel, AiConfirmationMode, AiArgumentPolicy, AiExecutionKind};
+use Semitexa\Core\Tool\AsTool;
+use Semitexa\Core\Tool\ToolConfirmation;
 
 #[AsCommand(name: 'my-app:report:generate', description: '...')]
-#[AsAiSkill(
+#[AsTool(
     summary: 'Generate a PDF report for a given period.',
     useWhen: 'user asks for a report, PDF export, period summary',
     avoidWhen: 'user just wants to preview data — use my-app:report:show',
-    riskLevel: AiRiskLevel::Low,
-    confirmation: AiConfirmationMode::WhenMutating,
+    destructive: false,
+    idempotent: true,
+    confirmation: ToolConfirmation::WhenMutating,
     supportsDryRun: true,
-    argumentPolicy: AiArgumentPolicy::Allowlisted,
     exposeArguments: ['period', 'format', 'output'],
-    executionKind: AiExecutionKind::DirectCommand,
-    // Without this the skill is CLI-only — see Channels below.
-    channels: ['console', 'web'],
+    // Without this the tool is CLI-only — see Surfaces below.
+    surfaces: ['console', 'web'],
 )]
 final class GenerateReportCommand extends Command { /* ... */ }
 ```
 
-## Channels — which surfaces a skill appears on
+A class that is not a command implements `ToolInterface::call(array $arguments, ToolCall $call): ToolResult` and gives its own `name`. It returns `ToolResult::error()` for a request it could not carry out, so the caller can tell a refusal from a success.
 
-`channels` says where a skill exists. It is not decoration: `SkillManifest::forChannels()`
-is what a planner is shown, so a skill on the wrong channel is a skill the assistant will
-never propose, and `SkillExecutor` re-checks the channel at run time and refuses a skill
-that was not exposed there.
+### The hints are MCP's, and they assume the worst
 
-**The default is `['console']`, and that is the thing that catches people.** A skill that
-declares nothing is a CLI skill: the OS console will not see it, and neither will a bot.
+`readOnly`, `destructive`, `idempotent` and `openWorld` are the Model Context Protocol's own tool annotations. Their defaults are pessimistic, as MCP's are: a tool that says nothing is taken to change things, destroy things, do more on a second call, and reach outside the application. Say what is true:
 
-| Channel | Who asks for it |
+| The tool | Declare |
+|---|---|
+| only reads | `readOnly: true` |
+| writes, but deletes or overwrites nothing | `destructive: false` |
+| a second call with the same arguments changes nothing more | `idempotent: true` |
+| stays inside the application | `openWorld: false` |
+
+## Surfaces: where a tool appears
+
+`surfaces` says where a tool exists. It is not decoration: `SkillManifest::forChannels()`
+is what a planner is shown, so a tool on the wrong surface is a tool the assistant will
+never propose, and `SkillExecutor` re-checks it at run time and refuses a tool that was
+not exposed there.
+
+**The default is `['console']`, and that is the thing that catches people.** A tool that
+declares nothing is a CLI tool: the OS console will not see it, and neither will a bot or an
+MCP client.
+
+| Surface | Who asks for it |
 |---|---|
 | `console` | the CLI assistant (`bin/semitexa ai`) |
-| `web` | HTTP surfaces, and the OS console — `SkillLoopRunner` asks for `web` + `ui` |
-| `ui` | the dialog handler; see the overload below |
+| `web` | HTTP surfaces, and the OS console (`SkillLoopRunner` asks for `web` and its apps) |
 | `telegram` | a Telegram bot |
+| `mcp` | an MCP client |
 
-A skill may declare several. `content-list` ships as
-`channels: ['console', 'telegram', 'web']` so the same listing answers on the CLI, in a bot
+A tool may declare several. `content-list` ships as
+`surfaces: ['console', 'telegram', 'web']`, so the same listing answers on the CLI, in a bot
 and in the OS console.
 
-### The `ui` overload
+`ui` is not a surface. A window is an app, below; `#[AsTool]` refuses `ui`.
 
-`ui` does not mean "has a web page". It means **this skill opens a window instead of
-running**. A `ui` skill needs a `name` and an `entry` route, does not implement
-`InvocableSkillInterface`, and never executes — the OS raises its `entry` as a dialog in
-Focus. Its declared inputs ride the entry as query parameters, so a UI skill can be opened
-at a particular record:
+### Surfaces from the environment
+
+`surfaces` accepts a string as well as a list, so one variable can carry the whole set,
+useful when a project decides which surfaces a tool belongs on:
 
 ```php
-#[AsAiSkill(
+surfaces: 'env::MY_APP_TOOL_SURFACES::console,web'
+```
+
+The string is split on commas after resolving.
+
+**A tool must resolve to at least one surface.** An empty result is rejected rather than
+accepted, because a tool on no surface sits in the registry and can never be offered,
+invisible everywhere, and an unset variable with no default is one typo away. To turn a
+tool off, say so: `allowed: false`.
+
+## Apps: a window instead of a run
+
+`#[AsApp]` declares a window the shell opens on its `entry` route. An app runs nothing, so it
+has no surfaces, hints or confirmation. `ToolRegistry` never lists it, and an MCP client never
+sees it. It needs a `name`, a `title` and an `entry`. A class is a tool or an app, never both.
+
+An app may take launch arguments, saying what to open it at:
+
+```php
+use Semitexa\Core\Tool\AsApp;
+
+#[AsApp(
     name: 'Content',
-    summary: 'Open a page of the site for editing.',
-    argumentPolicy: AiArgumentPolicy::Allowlisted,
-    exposeArguments: ['name', 'ref'],
-    channels: ['ui'],
+    title: 'Content',
     entry: '/os/app/cms',
+    icon: 'file-pen',
+    exposeArguments: ['name', 'ref'],
+    argumentHints: [
+        'name' => 'The page as the person named it, in their own words.',
+        'ref' => 'Exact ref, e.g. "regmus:page:7" — only when you already have one.',
+    ],
+    summary: 'Open a page of the site for editing.',
 )]
 final class ContentEditorSkill {}
 ```
 
-Only inputs the skill declares reach the URL; anything else a planner proposes is dropped.
-Because it opens a window, a `ui` skill has no meaning on `telegram` — a bot has nowhere to
-raise it.
+A launch argument is a lowercase word; a hint for an argument the app does not take is
+refused. The OS dialog hands the window a `ref` (and a Files `path`) on its entry URL as a
+query parameter.
 
-### Channels from the environment
+## Whose launcher a tool or app is in
 
-`channels` accepts a string as well as a list, so one variable can carry the whole set —
-useful when a project decides which surfaces a skill belongs on:
-
-```php
-channels: 'env::MY_APP_SKILL_CHANNELS::console,web'   // whole list from one var
-channels: ['console', 'env::MY_APP_EXTRA_CHANNEL::']  // one entry from a var
-```
-
-Both forms are split on commas and de-duplicated after resolving; an entry that resolves to
-nothing drops out.
-
-**A skill must resolve to at least one channel.** An empty result is rejected rather than
-accepted, because a skill on no surface sits in the manifest and can never be returned from
-it — invisible everywhere, with no signal anywhere, and an unset variable with no default is
-one typo away. To turn a skill off, say so: `allowed: false`.
-
-## Whose launcher a skill is in
-
-On an install with several sites, a site's admin is offered only part of the manifest. A skill
+On an install with several sites, a site's admin is offered only part of the manifest. A tool or app
 from a project module reaches the tenants that module is mapped to with `TENANT_*_MODULES`, and
-no one else but the operator; a skill shipped in a package reaches every admin, because those act
+no one else but the operator; one shipped in a package reaches every admin, because those act
 on the console and the session, not on one site's content.
 
-A packaged skill whose surface reads or acts across sites, such as the OS Terminal, Updates and
+A packaged tool or app that reads or acts across sites, such as the OS Terminal, Updates and
 Queues apps or `skins:generate`, says so with `operatorOnly: true`: it then stays out of every
 tenant admin's launcher and planner, a dialog for it is refused, and only the operator (the Owner,
 or anyone with OS sign-in switched off) can open or run it from the OS. A request straight to the
-skill's entry URL or command does not pass through the manifest, so the entry must still refuse a
+tool's or app's entry URL or command does not pass through the manifest, so the entry must still refuse a
 caller it is not for: an OS window does it by implementing `OsOperatorSurfaceInterface`, and the
 console then answers a tenant admin with 403.
 
-## Internal LLM consumption (not skill-based)
+## Internal LLM consumption (not tool-based)
 
 When a platform-ui command needs to call the LLM **inside** its own logic (not via Planner), it depends on `LlmProviderInterface` directly:
 
