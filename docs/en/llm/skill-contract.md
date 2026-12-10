@@ -159,8 +159,9 @@ query parameter.
 
 On an install with several sites, a site's admin is offered only part of the manifest. A tool or app
 from a project module reaches the tenants that module is mapped to with `TENANT_*_MODULES`, and
-no one else but the operator; one shipped in a `semitexa/*` package reaches every admin, because
-those act on the console and the session, not on one site's content. Any other package, such as a
+no one else but the operator. One shipped in a `semitexa/*` package and mapped to no tenant
+reaches every admin, because those act on the console and the session, not on one site's
+content; mapped, it reaches only the tenants it is mapped to. Any other package, such as a
 project's own `packages/acme-admin` or `vendor/acme/admin`, counts as project code: unmapped, it is
 the operator's only. The rule is core's `ToolTenantScope`, and the MCP endpoint below applies it too.
 
@@ -197,7 +198,9 @@ bin/semitexa api:credential:issue ops-agent --scope=mcp --all-tenants --expires-
 A request without a credential, with a wrong secret, or with a tenant credential sent to
 another tenant's host is answered 401. A credential without the `mcp` scope is answered 403.
 
-**What it lists.** The tenant comes from the credential, never from an argument:
+**What it lists.** Whose tools a caller is shown comes from the credential, never from an
+argument. Which site a call acts on is the host the request was sent to: an `--all-tenants`
+credential does not pick a site, it is accepted on every one.
 
 - an operator credential (`--all-tenants`) sees every tool on the `mcp` surface, including
   `operatorOnly` ones;
