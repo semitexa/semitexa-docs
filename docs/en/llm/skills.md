@@ -20,7 +20,7 @@ A Semitexa tool is just a normal console command that also carries core's `#[AsT
 
 ## How it works
 
-You add `#[AsTool]` to a real command class, say honestly whether it is read-only, destructive or idempotent (the defaults assume the worst), choose the confirmation and the arguments an agent may set, and optionally gate the tool through `.env` with `allowed: 'env::VAR::false'` when it should not always be exposed. `bin/semitexa ai:tools --json` shows what agents can see.
+You add `#[AsTool]` to a real command class, say honestly whether it is read-only, destructive or idempotent (the defaults assume the worst), choose the confirmation and the arguments an agent may set, and optionally gate the tool through `.env` with `allowed: 'env::VAR::false'` when it should not always be exposed. A tool appears only on the surfaces it names, and the default is `['console']`: to offer it to an MCP client as well, add `mcp`, for example `surfaces: ['console', 'mcp']`. See [Surfaces](skill-contract.md#surfaces-where-a-tool-appears). `bin/semitexa ai:tools --json` lists every tool with its surfaces.
 
 ## Why this matters
 
