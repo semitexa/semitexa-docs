@@ -159,8 +159,11 @@ query parameter.
 
 On an install with several sites, a site's admin is offered only part of the manifest. A tool or app
 from a project module reaches the tenants that module is mapped to with `TENANT_*_MODULES`, and
-no one else but the operator; one shipped in a package reaches every admin, because those act
-on the console and the session, not on one site's content.
+no one else but the operator. One shipped in a `semitexa/*` package and mapped to no tenant
+reaches every admin, because those act on the console and the session, not on one site's
+content; mapped, it reaches only the tenants it is mapped to. Any other package, such as a
+project's own `packages/acme-admin` or `vendor/acme/admin`, counts as project code: unmapped, it is
+the operator's only. The rule is core's `ToolTenantScope`, and the MCP endpoint below applies it too.
 
 A packaged tool or app that reads or acts across sites, such as the OS Terminal, Updates and
 Queues apps or `skins:generate`, says so with `operatorOnly: true`: it then stays out of every
@@ -169,6 +172,65 @@ or anyone with OS sign-in switched off) can open or run it from the OS. A reques
 tool's or app's entry URL or command does not pass through the manifest, so the entry must still refuse a
 caller it is not for: an OS window does it by implementing `OsOperatorSurfaceInterface`, and the
 console then answers a tenant admin with 403.
+
+## Serving tools over HTTP: `POST /mcp`
+
+`semitexa/mcp` serves the tools on the `mcp` surface to an MCP client over HTTP, at
+`POST /mcp`. It is off until the project turns it on. While it is off, the route still
+authenticates first, so a valid machine credential gets 404 and anyone else gets 401:
+
+```dotenv
+MCP_ENDPOINT=on
+```
+
+**Who may call it.** Only a machine credential from `semitexa/api` that holds the `mcp`
+scope, sent as `Authorization: Bearer <id>:<secret>`. A session never grants access, and a
+client must not send a session cookie: a signed-in session is resolved before the Bearer
+token, and the route then refuses it with 401 even when the Bearer token is valid.
+
+```bash
+# one site's agent
+bin/semitexa api:credential:issue acme-agent --scope=mcp --tenant=acme --expires-in=90d
+# the operator's agent, on every site
+bin/semitexa api:credential:issue ops-agent --scope=mcp --all-tenants --expires-in=90d
+```
+
+A request without a credential, with a wrong secret, or with a tenant credential sent to
+another tenant's host is answered 401. A credential without the `mcp` scope is answered 403.
+
+**What it lists.** Whose tools a caller is shown comes from the credential, never from an
+argument. Which site a call acts on is the host the request was sent to: an `--all-tenants`
+credential does not pick a site, it is accepted on every one.
+
+- an operator credential (`--all-tenants`) sees every tool on the `mcp` surface, including
+  `operatorOnly` ones;
+- a tenant credential sees what [the rule above](#whose-launcher-a-tool-or-app-is-in) gives
+  that tenant: tools of modules mapped to it, and tools of `semitexa/*` packages that are mapped
+  to no tenant. It never sees an `operatorOnly` tool. A `semitexa/*` package that is mapped
+  with `TENANT_*_MODULES` reaches only the tenants it is mapped to.
+
+A tool the caller is not shown cannot be called by guessing its name either.
+
+**Which tools it serves.** Only a class that implements `Semitexa\Core\Tool\ToolInterface`.
+A tool that is a console command (`#[AsTool]` on an `#[AsCommand]`) is not run over HTTP.
+
+The tool is built by the container, so its injections work. It is called with a `ToolCall`
+whose `surface` is `mcp`, whose `actorId` is the credential's id, and whose `tenantId` is the
+tenant the request resolved to: the same tenant its tenant-aware stores use. An operator
+credential changes what is listed, never whose data a call touches.
+
+**The wire.** Stateless Streamable HTTP: one JSON-RPC 2.0 message per request, JSON back.
+
+| Request | Answer |
+|---|---|
+| a request (`initialize`, `tools/list`, `tools/call`, …) | 200 with a JSON-RPC response, `Cache-Control: no-store` |
+| a notification, or the client's response to a request | 202, empty |
+| a body that is not JSON | JSON-RPC error -32700 |
+| JSON that is not one message object (`{}`, a list, a batch) | JSON-RPC error -32600 |
+| a body over 1 MiB | 413 |
+
+When a tool throws, the caller reads `"<tool>" failed (ref …)` and never the exception's text.
+The log keeps that text under the same ref.
 
 ## Internal LLM consumption (not tool-based)
 
