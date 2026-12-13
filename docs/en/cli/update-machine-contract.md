@@ -43,7 +43,8 @@ envelope with a version, the command's answer in one word, and its data.
 When a command cannot produce its answer, it still prints an envelope:
 `outcome` is `failed` and `data.error` says why. Cases include a refused
 database connection or a journal that cannot be read. The process exits with 1.
-It never prints a stack trace in place of the line.
+It never prints a stack trace in place of the line. A failed rollback is the
+exception: it reports why in `data.reason`, the field its result already has.
 
 ## The lifecycle
 
@@ -195,7 +196,7 @@ case $code in
         fi
         ;;
     3) echo "nothing to roll back" ;;
-    *) echo "rollback failed: read data.error in rollback.json"; exit 1 ;;
+    *) echo "rollback failed: read data.reason in rollback.json"; exit 1 ;;
 esac
 ```
 
