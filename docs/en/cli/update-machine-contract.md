@@ -175,30 +175,13 @@ A failed `update` is not rolled back by this driver: it keeps no state to go
 back to.
 
 When a release that `update:packages:auto` deployed fails its health check,
-put the previous release back (this snippet reads the JSON with `jq`):
-
-```bash
-bin/semitexa update:packages:rollback --json > rollback.json
-code=$?
-case $code in
-    4|5)
-        # restart_required: the restored release reaches the containers only after a restart.
-        restart=$(jq -r '.data.restart_required | tostring' rollback.json) || { echo "rollback.json is not JSON"; exit 1; }
-        case $restart in
-            true) bin/semitexa server:restart || exit 1 ;;
-            false) ;;
-            *) echo "rollback.json has no restart_required"; exit 1 ;;
-        esac
-        if [ "$code" -eq 5 ]; then
-            echo "rolled back; data patches may have run after the deploy, or the journal could not tell: read data.not_undone"
-        else
-            echo "rolled back"
-        fi
-        ;;
-    3) echo "nothing to roll back" ;;
-    *) echo "rollback failed: read data.reason in rollback.json"; exit 1 ;;
-esac
-```
+`update:packages:rollback --json` puts the previous release set back. Exit 4
+and 5 both mean composer's state is restored, and `restart_required: true`
+means the stack must be restarted to run it. Exit 5 also means data patches
+may have run since that deploy: read `data.not_undone` and decide whether the
+restored release can work on that data before you restart it. Exit 3 means
+there was nothing to roll back, and exit 1 a failed rollback, with the cause in
+`data.reason`.
 
 The shapes on this page are held by tests in `semitexa/update`
 (`UpdateMachineReportTest`, `UpdateApplyJsonTest`, `UpdateRollbackReportTest`,
