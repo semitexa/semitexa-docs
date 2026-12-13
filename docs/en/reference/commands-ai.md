@@ -187,6 +187,20 @@ bin/semitexa ai:evidence ["action"] ["target"]
 | `--tmp` | no |
 | `--json` | no |
 
+## `ai:feature-map`
+
+Write var/ai/feature-map.md: Semitexa's non-obvious mechanisms with a grep anchor and what each replaces, for an agent to read whole (--check: is it current)
+
+```bash
+bin/semitexa ai:feature-map
+```
+
+| option | takes a value |
+|---|---|
+| `--check` | no |
+| `--stdout` | no |
+| `--json` | no |
+
 ## `ai:invoke`
 
 Run a payload handler from CLI, skipping HTTP/auth/middleware — dev only. Use --preview to resolve the target without executing.
