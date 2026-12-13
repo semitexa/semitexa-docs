@@ -175,7 +175,10 @@ A failed `update` is not rolled back by this driver: it keeps no state to go
 back to.
 
 When a release that `update:packages:auto` deployed fails its health check,
-`update:packages:rollback --json` puts the previous release set back. Exit 4
+`update:packages:rollback --json` puts the previous release set back. The
+systemd wrapper (`tools/run-auto-deploy-systemd.sh` in `semitexa/update`)
+already runs it in that case and prints its JSON line to the service's log;
+a second run then finds nothing kept and exits 3, so read that first line. Exit 4
 and 5 both mean composer's state is restored, and `restart_required: true`
 means the stack must be restarted to run it. Exit 5 also means data patches
 may have run since that deploy: read `data.not_undone` and decide whether the
