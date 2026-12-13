@@ -36,7 +36,7 @@ edge: queued -> worker | consume
 
 ## How it works
 
-The event dispatcher calls each sync listener in registration order within the current request lifecycle. The response is not flushed until all sync listeners have returned.
+The event dispatcher calls each sync listener in priority order (lower first) within the current request lifecycle; listeners with the same priority run in order of their fully qualified class name, the same on every machine and worker. The response is not flushed until all sync listeners have returned.
 
 ## Why this matters
 
