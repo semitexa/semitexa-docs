@@ -168,7 +168,7 @@ UploadedFile::isSafeClientFilename(string $name): bool
 From the request:
 
 ```php
-$request->hasFile('document');    // the field was sent, even as an empty file input
+$request->hasFile('document');    // a file was sent; false for an empty file input
 $request->getFile('document');    // ?UploadedFile, the first file of the field
 $request->getFiles('attachments');// list<UploadedFile>; one file becomes a one-element list
 ```
