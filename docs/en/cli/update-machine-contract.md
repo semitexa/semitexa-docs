@@ -55,9 +55,11 @@ It never prints a stack trace in place of the line.
 | Go back | `update:packages:rollback --json` | `rolled_back`, `rolled_back_with_residue`, `nothing_to_do`, `failed` | 4, 5, 3, 1 |
 | What happened | `update:history --json [--id=<run>]` | `ok` | 0 |
 
-The exit codes are those of `--json`. Without it, the commands keep 0 and 1. A
-caller can tell the outcomes apart from the exit code alone, without reading
-stdout.
+The exit codes are those of `--json`. Without it, the commands keep 0 and 1.
+An exit code tells success from failure. It does not tell every outcome apart:
+`update:plan` answers both `pending` and `nothing_to_do` with 0, and `update`
+answers both `done` and a dry run's `pending` with 0. Read `outcome` from the
+envelope when the difference matters.
 
 ## `update:status`
 
@@ -111,8 +113,11 @@ saying which option it refused.
 
 ## `update:packages:rollback`
 
-A rollback puts composer's state back to the release set before the last
-deploy. It never reverses the data a patch changed, and the report says so.
+A rollback puts composer's state back to the release set that the last
+automatic deployment (`update:packages:auto`) replaced. That deployment keeps
+the state it replaced on disk for this purpose. A plain `bin/semitexa update`
+keeps nothing to roll back to. A rollback never reverses the data a patch
+changed, and the report says so.
 
 - `status`, `reason`, `restart_required`: the rollback's own result.
   `restart_required: true` means the stack has to be restarted onto the
@@ -147,18 +152,43 @@ A run that is not in the journal answers `failed`, exit 1.
 
 ## A minimal driver
 
+Stop when a patch has failed, then update and branch on the exit code:
+
 ```bash
-bin/semitexa update:status --json --check-available > status.json
+bin/semitexa update:status --json > status.json
+if [ $? -ne 0 ]; then
+    echo "status says failed_patches or failed: an operator steps in first (read status.json)"
+    exit 1
+fi
+
 bin/semitexa update --json > run.json
 case $? in
     0) echo "updated" ;;
     3) echo "nothing to do" ;;
-    *) bin/semitexa update:packages:rollback --json > rollback.json
-       case $? in
-           4) echo "rolled back" ;;
-           5) echo "rolled back; check data.not_undone" ;;
-           *) echo "rollback failed: read rollback.json" ;;
-       esac ;;
+    2) echo "options refused, nothing ran: read data.error in run.json"; exit 2 ;;
+    *) echo "update failed at data.failed_stage in run.json"; exit 1 ;;
+esac
+```
+
+A failed `update` is not rolled back by this driver: it keeps no state to go
+back to.
+
+When a release that `update:packages:auto` deployed fails its health check,
+put the previous release back:
+
+```bash
+bin/semitexa update:packages:rollback --json > rollback.json
+code=$?
+case $code in
+    4|5)
+        # restart_required: the restored release reaches the containers only after a restart.
+        if grep -q '"restart_required":true' rollback.json; then
+            bin/semitexa server:restart || exit 1
+        fi
+        [ $code -eq 5 ] && echo "rolled back; data patches ran after the deploy: read data.not_undone"
+        ;;
+    3) echo "nothing to roll back" ;;
+    *) echo "rollback failed: read data.error in rollback.json"; exit 1 ;;
 esac
 ```
 
