@@ -65,6 +65,7 @@ if ($this->validateOptional($errors, 'website', $this->website)) {
 Exceptions:
 
 - Presence validators (`validateRequired`, `validateNotBlank`, `validateNotNull`) treat `null` as a meaningful absence.
+  `validateRequired` refuses only `null`, so on a non-nullable `string` property it can never fail: an empty or blank text field passes it. A text field that must be filled uses `validateNotBlank`.
 - Equality validators (`validateEqualTo`, `validateIdenticalTo`) compare `null` like any other value — `validateEqualTo($v, null)` succeeds only when `$v === null`.
 - Conditional validators (`validateRequiredIf`, `validateProhibitedIf`) inspect blankness explicitly.
 
