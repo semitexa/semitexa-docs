@@ -168,7 +168,7 @@ UploadedFile::isSafeClientFilename(string $name): bool
 From the request:
 
 ```php
-$request->hasFile('document');    // the field was sent, even as an empty file input
+$request->hasFile('document');    // a file was sent; false for an empty file input
 $request->getFile('document');    // ?UploadedFile, the first file of the field
 $request->getFiles('attachments');// list<UploadedFile>; one file becomes a one-element list
 ```
@@ -302,7 +302,7 @@ Every other limit sits below this one. A plain multipart route has no size limit
 - **`readStream()` on S3 downloads first.** The object is written into a `php://temp` stream as it arrives (in memory up to 2 MiB, then a temporary file) and the stream is handed back once the download is complete, so a large object costs disk, not memory (inside the application server, up to twice its size while it arrives), and `STORAGE_S3_TRANSFER_TIMEOUT` covers the whole download. A download that arrives shorter than the store said it is throws rather than returning a cut stream. Only the local driver returns a stream over the file itself.
 - **A key is a file, not a folder.** On the local driver a key that names a directory (`invoices` when `invoices/2026.pdf` exists) is no object: `exists()` is `false`, `get()`, `stat()` and `readStream()` return `null`, `delete()` returns `false`.
 - **The stored MIME type is what you passed.** The local driver records whatever `put()` received and returns it from `stat()` without checking. Detect the type from the bytes before you call `put()`. Never pass `$file->clientMimeType`.
-- **An empty file input is still a file.** Swoole delivers it with `UPLOAD_ERR_NO_FILE` and an empty temp path. `hasFile()` is `true` and a `?UploadedFile` setter receives an object, not `null`. Check `isOk()`.
+- **An empty file input is no file.** Swoole delivers it with `UPLOAD_ERR_NO_FILE`, and the framework drops that entry: `hasFile()` is `false`, a `?UploadedFile` setter stays `null`, and a `name[]` list holds only the files that were sent. A failed upload (partial, no temp directory, cannot write) still arrives, with its error code; check `isOk()` before reading it.
 - **A wrong shape in a file setter.** Two files sent under a field whose setter is typed `UploadedFile`, or a text value under that field's name, are refused with a 422 that names the field: "expected one uploaded file". For a field that may carry several files, type the setter `array`: a single file is then wrapped into a one-element list.
 - **Nested file field names keep their brackets.** `name="doc[avatar]"` arrives as `$request->getFiles('doc[avatar]')`, and `doc[photos][]` as a list under `doc[photos]`. A payload setter receives a file only under a flat name, so use flat names (or `name[]` for lists) for files a payload should take.
 - **The temp file dies with the request.** Swoole deletes `tmpPath` once the response is sent. Read or store the bytes inside the request. Never pass `tmpPath` to a queued handler or to anything that runs after the response.
