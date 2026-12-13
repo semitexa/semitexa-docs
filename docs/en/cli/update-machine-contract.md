@@ -189,7 +189,7 @@ case $code in
             *) echo "rollback.json has no restart_required"; exit 1 ;;
         esac
         if [ "$code" -eq 5 ]; then
-            echo "rolled back; data patches ran after the deploy: read data.not_undone"
+            echo "rolled back; data patches may have run after the deploy, or the journal could not tell: read data.not_undone"
         else
             echo "rolled back"
         fi
