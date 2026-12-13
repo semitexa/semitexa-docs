@@ -68,7 +68,8 @@ envelope when the difference matters.
 - `release_set.packages`: a list of `{package, version}` for the installed
   `semitexa/*` packages.
 - `release_set.dates`: the release dates those versions name. Two or more dates
-  mean a mixed set. `null` means no package is installed from the vendor
+  mean a mixed set. An empty list means the installed versions name no date
+  (semantic versions). `null` means no package is installed from the vendor
   directory, as in a workspace on path repositories.
 - `policy`: `{automatic, channel}`. The project owns this setting.
   `automatic: true` means the project updates itself.
@@ -167,17 +168,17 @@ case $? in
     0) echo "updated" ;;
     3) echo "nothing to do" ;;
     2) echo "options refused, nothing ran: read data.error in run.json"; exit 2 ;;
-    *) echo "update failed at data.failed_stage in run.json"; exit 1 ;;
+    *) echo "update failed: read data.failed_stage (or data.error) in run.json"; exit 1 ;;
 esac
 ```
 
 A failed `update` is not rolled back by this driver: it keeps no state to go
 back to.
 
-When a release that `update:packages:auto` deployed fails its health check,
-`update:packages:rollback --json` puts the previous release set back. The
-systemd wrapper (`tools/run-auto-deploy-systemd.sh` in `semitexa/update`)
-already runs it in that case and prints its JSON line to the service's log;
+When a release that `update:packages:auto` deployed fails to restart or fails
+its health check, `update:packages:rollback --json` puts the previous release
+set back. The systemd wrapper (`tools/run-auto-deploy-systemd.sh` in
+`semitexa/update`) already runs it in both cases and prints its JSON line to the service's log;
 a second run then finds nothing kept and exits 3, so read that first line. Exit 4
 and 5 both mean composer's state is restored, and `restart_required: true`
 means the stack must be restarted to run it. Exit 5 also means data patches
