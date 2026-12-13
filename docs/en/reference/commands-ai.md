@@ -665,6 +665,20 @@ bin/semitexa ai:verify:hook
 | `--session` | yes |
 | `--json` | no |
 
+## `ai:verify:install`
+
+Install an agent's turn-end hook that runs ai:verify:hook (--hook=claude: a Stop hook in .claude/settings.json, merged, never overwritten)
+
+```bash
+bin/semitexa ai:verify:install
+```
+
+| option | takes a value |
+|---|---|
+| `--hook` | yes |
+| `--dry-run` | no |
+| `--json` | no |
+
 ## `ai:verify:receipt`
 
 Check an ai:verify receipt: intact, tree unchanged since the run, verdict pass
