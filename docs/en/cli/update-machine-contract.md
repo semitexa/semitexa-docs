@@ -174,7 +174,7 @@ A failed `update` is not rolled back by this driver: it keeps no state to go
 back to.
 
 When a release that `update:packages:auto` deployed fails its health check,
-put the previous release back:
+put the previous release back (this snippet reads the JSON with `jq`):
 
 ```bash
 bin/semitexa update:packages:rollback --json > rollback.json
@@ -182,10 +182,17 @@ code=$?
 case $code in
     4|5)
         # restart_required: the restored release reaches the containers only after a restart.
-        if grep -q '"restart_required":true' rollback.json; then
-            bin/semitexa server:restart || exit 1
+        restart=$(jq -r '.data.restart_required | tostring' rollback.json) || { echo "rollback.json is not JSON"; exit 1; }
+        case $restart in
+            true) bin/semitexa server:restart || exit 1 ;;
+            false) ;;
+            *) echo "rollback.json has no restart_required"; exit 1 ;;
+        esac
+        if [ "$code" -eq 5 ]; then
+            echo "rolled back; data patches ran after the deploy: read data.not_undone"
+        else
+            echo "rolled back"
         fi
-        [ $code -eq 5 ] && echo "rolled back; data patches ran after the deploy: read data.not_undone"
         ;;
     3) echo "nothing to roll back" ;;
     *) echo "rollback failed: read data.error in rollback.json"; exit 1 ;;
