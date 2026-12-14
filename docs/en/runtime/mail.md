@@ -326,7 +326,7 @@ When the envelope has an `idempotencyKey`, `send()` first looks for a message wi
 
 - already `sent`: nothing is rendered or sent, and the result is `Sent` with the existing id;
 - still on its way (`pending`, `queued`, `sending`), or `deferred` with a retry on the queue: the result is `Queued` with the existing id. With the in-process queue a `deferred` mail has no retry, and it is sent again instead;
-- `failed` with `invalid_recipient` or `provider_5xx` (the server refused it for good): nothing is sent, and the result is `Failed` with the stored error;
+- `failed` with `invalid_recipient` or `provider_5xx` (the server refused it for good), or with `unknown_transport_error` (no reply after the message went out, or a mail its workers kept dying on: it may have arrived): nothing is sent, and the result is `Failed` with the stored error;
 - any other `failed`, or `enqueue_failed`: the stored message (its rendered subject and bodies and its stored attachments, not the new envelope's) is queued or sent again under the same id.
 
 A key lasts as long as its row: with `MAIL_RETENTION_DAYS` set, a key whose mail was deleted sends again.
