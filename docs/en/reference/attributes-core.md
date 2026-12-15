@@ -187,6 +187,24 @@ final class FeatureFlagsTestDeclarations
 
 — `vendor/semitexa/core/tests/Unit/Feature/FeatureFlagsTest.php`
 
+## `#[AsLimitKey]`
+
+`Semitexa\Core\Limit\AsLimitKey`
+
+Applies to: class. Repeatable.
+
+| parameter | type | required |
+|---|---|---|
+| `key` | `string` | yes |
+| `summary` | `string` | no |
+
+```php
+#[AsLimitKey('notes.created', summary: 'Notes an account creates.')]
+final class LimitFixtureNotes
+```
+
+— `vendor/semitexa/core/tests/Unit/Limit/LimitsTest.php`
+
 ## `#[AsPayloadHandler]`
 
 `Semitexa\Core\Attribute\AsPayloadHandler`
