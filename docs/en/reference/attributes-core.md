@@ -35,6 +35,7 @@ Applies to: class
 | `allowed` | `string\|bool` | no |
 | `exposeArguments` | `array` | no |
 | `argumentHints` | `array` | no |
+| `audience` | `Semitexa\Core\Tool\ToolAudience` | no |
 
 ```php
 #[AsApp(
@@ -393,6 +394,7 @@ Applies to: class
 | `surfaces` | `array\|string` | no |
 | `operatorOnly` | `bool` | no |
 | `allowed` | `string\|bool` | no |
+| `audience` | `Semitexa\Core\Tool\ToolAudience` | no |
 
 ```php
 #[AsTool(
