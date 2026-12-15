@@ -40,7 +40,7 @@ Files, all inside `src/modules/Website/src/Application/`:
 bin/semitexa make:module --name=Website --target=custom --write
 ```
 
-This creates `src/modules/Website/` with `src/` (runtime code, under `src/Application/` and `src/Domain/`) and `tests/`. Generators are dry-run by default; `--write` creates the files.
+This creates `src/modules/Website/` with an empty `src/` and `tests/` (each holding a `.gitkeep`). Runtime code goes under `src/Application/` and `src/Domain/`, which the next generators create as they write into them. Generators are dry-run by default; `--write` creates the files.
 
 How the module is loaded:
 

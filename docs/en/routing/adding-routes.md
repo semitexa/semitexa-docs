@@ -35,7 +35,7 @@ The starter `Hello` module (`src/modules/Hello/`) in a new project is a complete
    bin/semitexa make:module --name=Website --target=custom --write
    ```
 
-   This creates `src/modules/Website/src/Application/...`, `src/modules/Website/src/Domain/...` and `src/modules/Website/tests/`. You can also create the directories by hand.
+   This creates two empty directories, `src/modules/Website/src/` and `src/modules/Website/tests/`, each holding a `.gitkeep`. The `Application/...` folders appear when a generator adds the first file there: `make:page` (see step 3) writes a payload, handler, response and template at once. You can also create the directories by hand.
 
 2. **Know how it is loaded**
 

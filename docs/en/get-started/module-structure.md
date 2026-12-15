@@ -55,7 +55,7 @@ First-time readers should be able to explain a module in one sentence before the
 
 ## Canonical folder layout
 
-A project module lives in `src/modules/<Module>/`. Its PHP code is under `src/modules/<Module>/src/`, in the namespace `App\Modules\<Module>\`. `LocalModuleAutoloadRegistrar` maps that namespace at boot, so a new module needs no `composer dump-autoload` and no registry entry. `bin/semitexa make:module --name=<Module> --target=custom --write` creates the skeleton. The starter `Hello` module in a new project is a working example.
+A project module lives in `src/modules/<Module>/`. Its PHP code is under `src/modules/<Module>/src/`, in the namespace `App\Modules\<Module>\`. `LocalModuleAutoloadRegistrar` maps that namespace at boot, so a new module needs no `composer dump-autoload` and no registry entry. `bin/semitexa make:module --name=<Module> --target=custom --write` creates the module's empty `src/` and `tests/` (each with a `.gitkeep`); the folders below appear as `make:page`, `make:service` and the other generators write into them. The starter `Hello` module in a new project is a working example.
 
 All paths below are relative to `src/modules/<Module>/src/`.
 
