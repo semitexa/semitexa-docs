@@ -119,7 +119,7 @@ final class NotesIsolationTest extends TestCase
 
 `asAccount()` returns what the closure returns. Inside it, the ORM reads and writes as that account, the same way as in a request the account made. Afterwards nobody is signed in again, and the suite around the test sees the state it saw before. Calls do not nest: one account at a time, and a blank id is refused.
 
-Write an isolation test like this one for every owner-scoped model, and assert what each account sees, not only that the other's rows are missing: a test that only checks absence passes when nothing was stored. Remove `#[OwnerScoped]` from the model and it must fail. `make:os-app` generates such a test with every app.
+Write an isolation test like this one for every owner-scoped model, and assert what each account sees, not only that the other's rows are missing: a test that only checks absence passes when nothing was stored. Remove `#[OwnerScoped]` from the model and it must fail. `make:os-app` generates such a test with every app unless you pass `--no-test`; then it is yours to write.
 
 To call the service or tool under test without the container, build it with `createWithDependencies()` (`BuildsContainerManagedObjects`). It sets the injected properties you pass it, by name. It builds only container-managed classes, and an `#[AsTool]` class counts as one, so a tool can be built and called inside `asAccount()` too.
 
