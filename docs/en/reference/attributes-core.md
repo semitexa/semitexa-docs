@@ -200,6 +200,7 @@ Applies to: class. Repeatable.
 
 ```php
 #[AsLimitKey('notes.created', summary: 'Notes an account creates.')]
+#[AsUsageMetric('notes.created', summary: 'Notes an account created.')]
 final class LimitFixtureNotes
 ```
 
@@ -430,6 +431,24 @@ final class SeedDemoDataCommand extends Command
 ```
 
 — `vendor/semitexa/demo/resources/examples/Llm/EnvControlledSkill.example.php`
+
+## `#[AsUsageMetric]`
+
+`Semitexa\Core\Limit\AsUsageMetric`
+
+Applies to: class. Repeatable.
+
+| parameter | type | required |
+|---|---|---|
+| `metric` | `string` | yes |
+| `summary` | `string` | no |
+
+```php
+#[AsUsageMetric('notes.created', summary: 'Notes an account created.')]
+final class LimitFixtureNotes
+```
+
+— `vendor/semitexa/core/tests/Unit/Limit/LimitsTest.php`
 
 ## `#[AsWorkerProcessSource]`
 
@@ -934,7 +953,7 @@ Applies to: class
 
 ```php
 #[WatchScopes('os_process')]
-final class ProcessFeedPayload implements SseFeedPayloadInterface, OsStaffSurfaceInterface
+final class ProcessFeedPayload implements SseFeedPayloadInterface, OsContentSurfaceInterface, OsMemberSurfaceInterface
 ```
 
 — `vendor/semitexa/os/src/Application/Payload/Request/ProcessFeedPayload.php`
