@@ -3,11 +3,11 @@ id: testing/factories
 section: testing
 slug: factories
 title: Test Data Factories
-summary: Build valid resource models for a test in one line with ResourceModelFactory — states, sequences, seeds, and persisted rows with their keys filled.
+summary: Build valid resource models for a test in one line with ResourceModelFactory — states, sequences, seeds, and persisted rows with their keys filled — and test data that belongs to one account with asAccount().
 order: 20
 locale: en
 status: canonical
-verified_against: 2026.10.20.0340
+verified_against: 2026.12.15.0550
 keywords:
   - ResourceModelFactory
   - factory
@@ -15,6 +15,9 @@ keywords:
   - test data
   - RollsBackDatabase
   - RefreshesTables
+  - ActsAsAccount
+  - asAccount
+  - OwnerScoped
 ---
 
 # Test Data Factories
@@ -91,3 +94,32 @@ final class ImportCatalogueTest extends TestCase
 ```
 
 The tables are emptied before every test; `refreshTables(...)` empties them on demand. On MySQL they are truncated with foreign key checks off, so `AUTO_INCREMENT` starts again; inside a `RollsBackDatabase` test they are emptied with `DELETE`, which the rollback undoes. On SQLite rows are deleted and `AUTOINCREMENT` counters reset. Both traits work on the database the test run is configured with: `bin/semitexa test:run` uses the test database (`DB_TEST_DATABASE`), never the one you develop against.
+
+## Data that belongs to one account
+
+A model marked `#[OwnerScoped]` is filtered on the signed-in account: reads return only that account's rows, and a write is stamped with it. Outside a request nobody is signed in, so such a query refuses to run. `ActsAsAccount` (semitexa/testing) runs a piece of the test as one account:
+
+```php
+use Semitexa\Testing\Traits\ActsAsAccount;
+
+final class NotesIsolationTest extends TestCase
+{
+    use ActsAsAccount;
+
+    public function test_one_account_never_reads_another_s_notes(): void
+    {
+        $this->asAccount('anna', fn () => $this->notes->add('Anna\'s'));
+        $this->asAccount('bohdan', fn () => $this->notes->add('Bohdan\'s'));
+
+        self::assertSame(['Anna\'s'], $this->asAccount('anna', fn () => $this->notes->titles()));
+        self::assertSame(['Bohdan\'s'], $this->asAccount('bohdan', fn () => $this->notes->titles()));
+    }
+}
+```
+
+`asAccount()` returns what the closure returns. Inside it, the ORM reads and writes as that account, the same way as in a request the account made. Afterwards nobody is signed in again, and the suite around the test sees the state it saw before. Calls do not nest: one account at a time, and a blank id is refused.
+
+Write an isolation test like this one for every owner-scoped model, and assert what each account sees, not only that the other's rows are missing: a test that only checks absence passes when nothing was stored. Remove `#[OwnerScoped]` from the model and it must fail. `make:os-app` generates such a test with every app unless you pass `--no-test`; then it is yours to write.
+
+To call the service or tool under test without the container, build it with `createWithDependencies()` (`BuildsContainerManagedObjects`). It sets the injected properties you pass it, by name. It builds only container-managed classes, and an `#[AsTool]` class counts as one, so a tool can be built and called inside `asAccount()` too.
+

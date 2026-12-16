@@ -18,7 +18,7 @@ Every `limits` command, with the arguments and options the console actually defi
 
 ## `limits:keys`
 
-List the limit keys apps and tools consult (#[AsLimitKey]), so a product knows what it can limit.
+List the limit keys apps and tools consult (#[AsLimitKey]) and the usage metrics they record (#[AsUsageMetric]).
 
 ```bash
 bin/semitexa limits:keys
