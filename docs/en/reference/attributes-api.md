@@ -213,6 +213,7 @@ Applies to: class
 
 ```php
 #[RequiresScope('mcp')]
+#[RateLimit(self::CALLS_PER_MINUTE, 60, by: RateLimitKey::User)]
 #[AsServicePayload(
     path: '/mcp',
     methods: ['POST'],
