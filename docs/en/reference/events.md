@@ -22,10 +22,29 @@ Listeners:
 
 - `Semitexa\Authorization\Pipeline\AuthorizationAuditListener`
 
+## `Semitexa\Core\Auth\Event\MachineCredentialFirstUsed`
+
+Listeners:
+
+- `Semitexa\Platform\User\Application\Service\TokenFirstUsedJournalListener`
+
+## `Semitexa\Core\Auth\Event\MachineCredentialIssued`
+
+Listeners:
+
+- `Semitexa\Platform\User\Application\Service\TokenIssuedJournalListener`
+
+## `Semitexa\Core\Auth\Event\MachineCredentialRevoked`
+
+Listeners:
+
+- `Semitexa\Platform\User\Application\Service\TokenRevokedJournalListener`
+
 ## `Semitexa\Core\Auth\Event\UserDeleted`
 
 Listeners:
 
+- `Semitexa\Api\Application\Service\Credential\RevokeDeletedAccountTokensListener`
 - `Semitexa\Platform\Settings\Application\Service\UserDeletedSettingsListener`
 - `Semitexa\Platform\User\Application\Service\UserDeletedSecurityListener`
 
