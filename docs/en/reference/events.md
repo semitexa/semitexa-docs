@@ -48,6 +48,12 @@ Listeners:
 - `Semitexa\Platform\Settings\Application\Service\UserDeletedSettingsListener`
 - `Semitexa\Platform\User\Application\Service\UserDeletedSecurityListener`
 
+## `Semitexa\Core\Auth\Event\UserPasswordReset`
+
+Listeners:
+
+- `Semitexa\Api\Application\Service\Credential\RevokeResetAccountTokensListener`
+
 ## `Semitexa\Core\Event\HandlerCompleted`
 
 Listeners:
