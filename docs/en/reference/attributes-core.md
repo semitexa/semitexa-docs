@@ -970,10 +970,10 @@ Takes no arguments.
 
 ```php
 #[ServedRegardlessOfAccept]
-final class LlmsTxtPayload
+final class OAuthAuthorizationServerPayload
 ```
 
-— `vendor/semitexa/ssr/src/Application/Payload/Request/LlmsTxtPayload.php`
+— `vendor/semitexa/api/src/Application/Payload/Request/OAuthAuthorizationServerPayload.php`
 
 ## `#[SessionSegment]`
 
