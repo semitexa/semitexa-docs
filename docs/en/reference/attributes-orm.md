@@ -354,6 +354,7 @@ Applies to: class. Repeatable.
 
 ```php
 #[SelfManagedTable(PreviewDatabase::MARKER_TABLE)]
+#[SelfManagedTable(PreviewDatabase::BUILD_TABLE)]
 final class PreviewDatabase
 ```
 
