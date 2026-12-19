@@ -514,6 +514,26 @@ Applies to: property
 
 — `vendor/semitexa/core/tests/Unit/Cli/PayloadCommandDefinitionTest.php`
 
+## `#[CommandColumn]`
+
+`Semitexa\Core\Attribute\CommandColumn`
+
+Applies to: property
+
+| parameter | type | required |
+|---|---|---|
+| `header` | `string` | no |
+
+```php
+        #[CommandColumn(header: 'Login')] public string $name,
+        #[CommandColumn] public Role $role,
+        #[CommandColumn] public ?\DateTimeImmutable $createdAt,
+        #[CommandColumn] public bool $active,
+        public string $passwordHash,
+```
+
+— `vendor/semitexa/core/tests/Unit/Cli/ConsoleResourceRendererTest.php`
+
 ## `#[CommandOption]`
 
 `Semitexa\Core\Attribute\CommandOption`
