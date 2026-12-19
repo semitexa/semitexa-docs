@@ -16,7 +16,7 @@ verified_against: next
 
 What each part of the public surface is, generated from the code itself.
 
-This installation exposes 155 attributes, 255 commands and 17 events.
+This installation exposes 155 attributes, 256 commands and 17 events.
 
 Reference says what a thing is. For when you would want it, see the guides under `en/`.
 
@@ -78,6 +78,7 @@ Reference says what a thing is. For when you would want it, see the guides under
 - [os](commands-os.md)
 - [platform-ui](commands-platform-ui.md)
 - [playground](commands-playground.md)
+- [preview](commands-preview.md)
 - [prompt](commands-prompt.md)
 - [queue](commands-queue.md)
 - [registry](commands-registry.md)

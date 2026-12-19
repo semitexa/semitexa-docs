@@ -578,15 +578,10 @@ Takes no arguments.
 
 ```php
 #[CsrfExempt]
-#[AsPublicPayload(
-    path: '/__observatory/stage',
-    methods: ['GET', 'POST'],
-    responseWith: ResourceResponse::class,
-)]
-final class ObservatoryStagePayload
+final class OAuthRegisterPayload
 ```
 
-— `vendor/semitexa/dev/src/Application/Payload/Request/ObservatoryStagePayload.php`
+— `vendor/semitexa/api/src/Application/Payload/Request/OAuthRegisterPayload.php`
 
 ## `#[ExecutionScoped]`
 
