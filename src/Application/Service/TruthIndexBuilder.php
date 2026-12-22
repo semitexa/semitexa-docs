@@ -255,7 +255,8 @@ final class TruthIndexBuilder
             $type = $parameter->getType();
             $out[] = [
                 'name' => $parameter->getName(),
-                'type' => $type instanceof \ReflectionNamedType ? $type->getName() : (string) $type,
+                // Not getName(): it drops the `?`, and a page then calls `#[PartOfApp(null)]` wrong.
+                'type' => (string) $type,
                 'optional' => $parameter->isOptional(),
             ];
         }

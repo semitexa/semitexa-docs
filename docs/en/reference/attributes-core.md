@@ -28,9 +28,9 @@ Applies to: class
 | `title` | `string` | yes |
 | `entry` | `string` | yes |
 | `icon` | `string` | no |
-| `summary` | `string` | no |
-| `useWhen` | `string` | no |
-| `avoidWhen` | `string` | no |
+| `summary` | `?string` | no |
+| `useWhen` | `?string` | no |
+| `avoidWhen` | `?string` | no |
 | `operatorOnly` | `bool` | no |
 | `allowed` | `string\|bool` | no |
 | `exposeArguments` | `array` | no |
@@ -67,11 +67,11 @@ Applies to: class
 | parameter | type | required |
 |---|---|---|
 | `name` | `string` | yes |
-| `description` | `string` | no |
+| `description` | `?string` | no |
 | `aliases` | `array` | no |
 | `arguments` | `array` | no |
 | `options` | `array` | no |
-| `base` | `string` | no |
+| `base` | `?string` | no |
 
 ```php
 #[AsCommand(name: 'seed:demo-data', description: 'Seed demo data for local environments')]
@@ -100,7 +100,7 @@ Applies to: class
 | parameter | type | required |
 |---|---|---|
 | `priority` | `int` | no |
-| `doc` | `string` | no |
+| `doc` | `?string` | no |
 
 ```php
 #[AsDiscoveryContributor(priority: 200)]
@@ -153,9 +153,9 @@ Applies to: class
 |---|---|---|
 | `event` | `string` | yes |
 | `execution` | `Semitexa\Core\Event\EventExecution\|string` | yes |
-| `transport` | `string` | no |
-| `queue` | `string` | no |
-| `priority` | `int` | no |
+| `transport` | `?string` | no |
+| `queue` | `?string` | no |
+| `priority` | `?int` | no |
 | `maxRetries` | `int` | no |
 | `retryDelay` | `int` | no |
 
@@ -177,7 +177,7 @@ Applies to: class. Repeatable.
 | `name` | `string` | yes |
 | `default` | `bool` | no |
 | `description` | `string` | no |
-| `percent` | `int` | no |
+| `percent` | `?int` | no |
 
 ```php
 #[AsFeatureFlag('checkout.new-flow', description: 'One-page checkout')]
@@ -218,12 +218,12 @@ Applies to: class
 | `payload` | `string` | yes |
 | `resource` | `string` | yes |
 | `execution` | `Semitexa\Core\Queue\HandlerExecution\|string\|null` | no |
-| `transport` | `string` | no |
-| `queue` | `string` | no |
-| `priority` | `int` | no |
+| `transport` | `?string` | no |
+| `queue` | `?string` | no |
+| `priority` | `?int` | no |
 | `maxRetries` | `int` | no |
 | `retryDelay` | `int` | no |
-| `doc` | `string` | no |
+| `doc` | `?string` | no |
 
 ```php
 #[AsPayloadHandler(payload: ApiErrorTriggerPayload::class, resource: ErrorEnvelopeResource::class)]
@@ -241,7 +241,7 @@ Applies to: class
 | parameter | type | required |
 |---|---|---|
 | `base` | `string` | yes |
-| `doc` | `string` | no |
+| `doc` | `?string` | no |
 
 ```php
 #[AsPayloadPart(base: SearchPayload::class)]
@@ -276,25 +276,25 @@ Applies to: class
 
 | parameter | type | required |
 |---|---|---|
-| `doc` | `string` | no |
-| `base` | `string` | no |
-| `overrides` | `string` | no |
-| `path` | `string` | no |
-| `methods` | `array` | no |
-| `name` | `string` | no |
-| `requirements` | `array` | no |
-| `defaults` | `array` | no |
-| `options` | `array` | no |
-| `tags` | `array` | no |
-| `responseWith` | `string` | no |
-| `consumes` | `array` | no |
-| `produces` | `array` | no |
-| `transport` | `Semitexa\Core\Attribute\TransportType` | no |
+| `doc` | `?string` | no |
+| `base` | `?string` | no |
+| `overrides` | `?string` | no |
+| `path` | `?string` | no |
+| `methods` | `?array` | no |
+| `name` | `?string` | no |
+| `requirements` | `?array` | no |
+| `defaults` | `?array` | no |
+| `options` | `?array` | no |
+| `tags` | `?array` | no |
+| `responseWith` | `?string` | no |
+| `consumes` | `?array` | no |
+| `produces` | `?array` | no |
+| `transport` | `?Semitexa\Core\Attribute\TransportType` | no |
 | `renderProfile` | `Semitexa\Core\Resource\RenderProfile\|array\|null` | no |
-| `responsesByProfile` | `array` | no |
-| `sseGateModel` | `Semitexa\Core\Attribute\SseGateModel` | no |
+| `responsesByProfile` | `?array` | no |
+| `sseGateModel` | `?Semitexa\Core\Attribute\SseGateModel` | no |
 | `exposure` | `Semitexa\Core\Attribute\RouteExposure` | no |
-| `reason` | `string` | no |
+| `reason` | `?string` | no |
 
 ```php
 #[AsPublicPayload(
@@ -316,14 +316,14 @@ Applies to: class
 
 | parameter | type | required |
 |---|---|---|
-| `handle` | `string` | no |
-| `doc` | `string` | no |
-| `base` | `string` | no |
-| `context` | `array` | no |
-| `format` | `Semitexa\Core\Http\Response\ResponseFormat` | no |
-| `renderer` | `string` | no |
-| `produces` | `array` | no |
-| `template` | `string` | no |
+| `handle` | `?string` | no |
+| `doc` | `?string` | no |
+| `base` | `?string` | no |
+| `context` | `?array` | no |
+| `format` | `?Semitexa\Core\Http\Response\ResponseFormat` | no |
+| `renderer` | `?string` | no |
+| `produces` | `?array` | no |
+| `template` | `?string` | no |
 
 ```php
 #[AsResource(
@@ -395,11 +395,11 @@ Applies to: class
 
 | parameter | type | required |
 |---|---|---|
-| `name` | `string` | no |
-| `title` | `string` | no |
-| `summary` | `string` | no |
-| `useWhen` | `string` | no |
-| `avoidWhen` | `string` | no |
+| `name` | `?string` | no |
+| `title` | `?string` | no |
+| `summary` | `?string` | no |
+| `useWhen` | `?string` | no |
+| `avoidWhen` | `?string` | no |
 | `readOnly` | `bool` | no |
 | `destructive` | `bool` | no |
 | `idempotent` | `bool` | no |
@@ -410,7 +410,7 @@ Applies to: class
 | `exposeArguments` | `array` | no |
 | `requiredArguments` | `array` | no |
 | `argumentHints` | `array` | no |
-| `inputSchema` | `array` | no |
+| `inputSchema` | `?array` | no |
 | `surfaces` | `array\|string` | no |
 | `operatorOnly` | `bool` | no |
 | `allowed` | `string\|bool` | no |
@@ -523,7 +523,7 @@ Applies to: property
 
 | parameter | type | required |
 |---|---|---|
-| `header` | `string` | no |
+| `header` | `?string` | no |
 
 ```php
         #[CommandColumn(header: 'Login')] public string $name,
@@ -544,7 +544,7 @@ Applies to: property
 | parameter | type | required |
 |---|---|---|
 | `description` | `string` | no |
-| `shortcut` | `string` | no |
+| `shortcut` | `?string` | no |
 
 ```php
     #[CommandOption("The user's tenant", shortcut: 't')]
@@ -579,7 +579,7 @@ Applies to: property
 
 | parameter | type | required |
 |---|---|---|
-| `env` | `string` | no |
+| `env` | `?string` | no |
 | `default` | `BackedEnum\|string\|int\|float\|bool\|null` | no |
 
 ```php
@@ -641,7 +641,7 @@ Applies to: property
 
 | parameter | type | required |
 |---|---|---|
-| `of` | `string` | no |
+| `of` | `?string` | no |
 
 ```php
     #[InjectAsFactory]
@@ -726,7 +726,7 @@ Applies to: class
 
 | parameter | type | required |
 |---|---|---|
-| `app` | `string` | yes |
+| `app` | `?string` | yes |
 
 ```php
 #[PartOfApp(null)]
@@ -768,7 +768,7 @@ Applies to: class. Repeatable.
 | `limit` | `int` | yes |
 | `perSeconds` | `int` | no |
 | `by` | `Semitexa\Core\RateLimit\RateLimitKey` | no |
-| `bucket` | `string` | no |
+| `bucket` | `?string` | no |
 
 ```php
 #[RateLimit(self::CALLS_PER_MINUTE, 60, by: RateLimitKey::User)]
@@ -896,8 +896,8 @@ Applies to: property
 |---|---|---|
 | `target` | `string` | yes |
 | `expandable` | `bool` | no |
-| `include` | `string` | no |
-| `href` | `string` | no |
+| `include` | `?string` | no |
+| `href` | `?string` | no |
 | `description` | `string` | no |
 
 _No usage found in this installation._
@@ -912,8 +912,8 @@ Applies to: property
 |---|---|---|
 | `target` | `string` | yes |
 | `expandable` | `bool` | no |
-| `include` | `string` | no |
-| `href` | `string` | no |
+| `include` | `?string` | no |
+| `href` | `?string` | no |
 | `paginated` | `bool` | no |
 | `description` | `string` | no |
 
@@ -931,7 +931,7 @@ Applies to: property
 | `discriminator` | `string` | no |
 | `list` | `bool` | no |
 | `expandable` | `bool` | no |
-| `include` | `string` | no |
+| `include` | `?string` | no |
 | `description` | `string` | no |
 
 ```php
@@ -971,7 +971,7 @@ Applies to: class. Repeatable.
 | parameter | type | required |
 |---|---|---|
 | `of` | `string` | yes |
-| `factoryKey` | `BackedEnum` | no |
+| `factoryKey` | `?BackedEnum` | no |
 
 ```php
 #[SatisfiesServiceContract(of: LlmsTxtContributorInterface::class)]

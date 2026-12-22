@@ -26,18 +26,18 @@ Applies to: class
 |---|---|---|
 | `path` | `string` | yes |
 | `name` | `string` | yes |
-| `model` | `string` | no |
+| `model` | `?string` | no |
 | `paginationMode` | `string` | no |
 | `defaultPerPage` | `int` | no |
 | `perPageOptions` | `array` | no |
 | `maxPerPage` | `int` | no |
 | `countThreshold` | `int` | no |
-| `doc` | `string` | no |
-| `source` | `string` | no |
+| `doc` | `?string` | no |
+| `source` | `?string` | no |
 | `watch` | `array` | no |
-| `defaultSort` | `string` | no |
+| `defaultSort` | `?string` | no |
 | `access` | `Semitexa\Core\Auth\PayloadAccessType` | no |
-| `reason` | `string` | no |
+| `reason` | `?string` | no |
 
 ```php
         #[AsCollectionFeed(path: '/orders/feed', name: 'orders.feed', model: OrderResource::class,
@@ -59,9 +59,9 @@ Applies to: class
 | `path` | `string` | yes |
 | `model` | `string` | yes |
 | `label` | `string` | yes |
-| `plural` | `string` | no |
-| `permission` | `string` | no |
-| `nav` | `string` | no |
+| `plural` | `?string` | no |
+| `permission` | `?string` | no |
+| `nav` | `?string` | no |
 | `icon` | `string` | no |
 | `layout` | `string` | no |
 | `paginationMode` | `string` | no |
@@ -69,9 +69,9 @@ Applies to: class
 | `perPageOptions` | `array` | no |
 | `maxPerPage` | `int` | no |
 | `countThreshold` | `int` | no |
-| `doc` | `string` | no |
+| `doc` | `?string` | no |
 | `permissions` | `array` | no |
-| `defaultSort` | `string` | no |
+| `defaultSort` | `?string` | no |
 
 ```php
         #[AsCrud(id: 'shop.products', path: '/products', model: ProductResource::class, label: 'Product',
@@ -106,12 +106,12 @@ Applies to: class
 |---|---|---|
 | `path` | `string` | yes |
 | `name` | `string` | yes |
-| `model` | `string` | no |
-| `source` | `string` | no |
+| `model` | `?string` | no |
+| `source` | `?string` | no |
 | `paging` | `Semitexa\Crud\Domain\Model\FeedPaging` | no |
 | `watch` | `array` | no |
-| `defaultSort` | `string` | no |
-| `doc` | `string` | no |
+| `defaultSort` | `?string` | no |
+| `doc` | `?string` | no |
 
 ```php
 #[AsProtectedFeed(
@@ -137,12 +137,12 @@ Applies to: class
 | `path` | `string` | yes |
 | `name` | `string` | yes |
 | `reason` | `string` | yes |
-| `model` | `string` | no |
-| `source` | `string` | no |
+| `model` | `?string` | no |
+| `source` | `?string` | no |
 | `paging` | `Semitexa\Crud\Domain\Model\FeedPaging` | no |
 | `watch` | `array` | no |
-| `defaultSort` | `string` | no |
-| `doc` | `string` | no |
+| `defaultSort` | `?string` | no |
+| `doc` | `?string` | no |
 
 ```php
 #[AsPublicFeed(
@@ -168,13 +168,13 @@ Applies to: class
 | `path` | `string` | yes |
 | `title` | `string` | yes |
 | `group` | `string` | no |
-| `description` | `string` | no |
-| `permission` | `string` | no |
-| `nav` | `string` | no |
+| `description` | `?string` | no |
+| `permission` | `?string` | no |
+| `nav` | `?string` | no |
 | `icon` | `string` | no |
 | `order` | `int` | no |
 | `layout` | `string` | no |
-| `doc` | `string` | no |
+| `doc` | `?string` | no |
 
 ```php
         #[AsSettingsPage(id: 'shop.store', path: '/settings/store', title: 'Store', group: 'shop',
