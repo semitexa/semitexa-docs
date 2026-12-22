@@ -210,7 +210,7 @@ Stopping the worker container sends SIGTERM, and `scheduler:work` lets the run i
 | `tenantMode` | Runs per occurrence |
 |---|---|
 | `global` | one, with `tenant_id` null |
-| `per_tenant` | one for each tenant the tenancy repository lists, each with its own occurrence key and lock. If no tenants are configured, one run with no tenant |
+| `per_tenant` | one for each active tenant the tenancy repository lists, each with its own occurrence key and lock. If no tenants are configured, one run with no tenant |
 | `explicit_tenant` | refused: a recurring schedule has no way to name its tenant. `scheduler:plan` reports the schedule and does not plan it |
 
 For a run with a `tenant_id`, whether it came from `per_tenant`, `dispatchAt(tenantId: …)` or `scheduler:run-now --tenant`, the worker makes that tenant the current tenant context for the length of `handle()`, then restores the previous one. Use `per_tenant` for any job that reads tenant-scoped data. A `global` run sees only the default scope.

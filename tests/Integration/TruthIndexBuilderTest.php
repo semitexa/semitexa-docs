@@ -149,6 +149,23 @@ final class TruthIndexBuilderTest extends TestCase
     }
 
     /** A checkout counts only with an exact version to be newer than (review, docs#139). */
+    /** The page said `string` for a parameter its own example passes null to (docs#253). */
+    #[Test]
+    public function a_nullable_parameter_is_shown_as_one(): void
+    {
+        $sample = new class ('', null, 1) {
+            public function __construct(public string $plain, public ?string $nullable, public int|string|null $either, public mixed $any = null) {}
+        };
+
+        $parameters = (new \ReflectionMethod(TruthIndexBuilder::class, 'parameters'))->invoke(
+            (new \ReflectionClass(TruthIndexBuilder::class))->newInstanceWithoutConstructor(),
+            new \ReflectionClass($sample),
+        );
+
+        self::assertIsArray($parameters);
+        self::assertSame(['string', '?string', 'string|int|null', 'mixed'], array_column($parameters, 'type'));
+    }
+
     #[Test]
     public function a_checkout_is_named_only_when_its_manifest_pins_an_exact_core(): void
     {
