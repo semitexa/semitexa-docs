@@ -16,6 +16,7 @@ keywords:
   - SSE_MAX_CONN_PER_IP
   - SSE_MAX_CONN_GLOBAL
   - SSE_MAX_CONNECTION_AGE_SECONDS
+  - SWOOLE_SSE_DELIVER_TABLE_SIZE
 ---
 # SSE Stream
 
@@ -114,4 +115,6 @@ is, re-queued for the session.
 | `SSE_PUBLIC_ANONYMOUS` | `false` | Allow unauthenticated clients to open `/__semitexa_kiss`. |
 | `SSE_MAX_CONN_PER_IP` | `5` | Concurrent SSE connections allowed from one client address per worker. Behind a proxy that is not on loopback, set `TRUSTED_PROXIES`. |
 | `SSE_MAX_CONN_GLOBAL` | `500` | Concurrent SSE connections per worker on average: the server holds up to this × `SWOOLE_WORKER_NUM`, one worker up to twice this. |
+| `SSE_MAX_SUBSCRIPTIONS_PER_CONNECTION` | `128` | Live subscriptions (grids, widgets, live blocks) one connection may hold. One more is refused with a `ui.error` event, `subscribe_limit`. `0` disables the limit. |
+| `SWOOLE_SSE_DELIVER_TABLE_SIZE` | by the streams the server may hold | Rows of the shared tables of subscriptions and frames, when set. Unset, the tables of subscriptions get about 8 rows for each stream of `SSE_MAX_CONN_GLOBAL` × `SWOOLE_WORKER_NUM`, from `256` to `8192`. Those that carry frames between workers get `8192` without Redis and at least `512` with it. When one is too small, the log says so: after `The table of live subscriptions is full` that subscription gets no updates; `table is full: 3 frame(s) refused` counts updates that were lost. |
 | `SSE_MAX_CONNECTION_AGE_SECONDS` | `600` | Seconds before the server force-closes the stream. `0` disables the cap. |
