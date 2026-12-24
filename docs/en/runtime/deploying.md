@@ -320,6 +320,8 @@ First keep the secrets out. `COPY` takes the whole project directory, and Docker
 !.env.default
 .ssh/
 auth.json
+.composer/
+docker/edge/origin/
 .git/
 vendor/
 var/ssh/
@@ -332,12 +334,13 @@ Add any other file of yours that holds a secret or a visitor's data, a SQLite da
 
 ```dockerfile
 WORKDIR /var/www/html
-COPY . .
+COPY --chown=semitexa:semitexa . .
 RUN composer install --no-dev --no-interaction --optimize-autoloader
 ENV SEMITEXA_SEALED_CODE=1
 RUN php vendor/bin/semitexa app:check && php vendor/bin/semitexa code:seal
 ```
 
+- `--chown` names the user the project's `Dockerfile` runs as. Without it the files belong to root, and the server cannot write to `var/`.
 - [`app:check`](../reference/commands-app.md) needs no database and no network, and stops the build when the code would not start.
 - [`code:seal`](../reference/commands-code.md) writes `vendor/composer/semitexa_code_map.php`. It is beside Composer's own maps and not in `var/`, which is often a volume.
 - `SEMITEXA_SEALED_CODE` counts only in the environment of the process, as the image's `ENV` sets it. Semitexa does not take it from the project's `.env`, but Docker Compose may: a service with `env_file: .env` gets every line of that file as its environment.
