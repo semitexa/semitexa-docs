@@ -255,6 +255,10 @@ The log keeps that text under the same ref.
 instructions. The name is `semitexa` and there are no instructions, until the project says otherwise:
 
 ```php
+use Semitexa\Core\Attribute\SatisfiesServiceContract;
+use Semitexa\Mcp\Domain\Contract\McpIntroductionInterface;
+use Semitexa\Mcp\Domain\Model\McpIntroduction;
+
 #[SatisfiesServiceContract(of: McpIntroductionInterface::class)]
 final class ShopIntroduction implements McpIntroductionInterface
 {
@@ -267,7 +271,8 @@ final class ShopIntroduction implements McpIntroductionInterface
 }
 ```
 
-Everybody who may connect reads the answer, so it says nothing about one person.
+Everybody who may connect reads the answer, so it says nothing about one person. When it throws, the
+error is logged and the agent gets the default.
 
 ### Let a person connect their own agent
 
