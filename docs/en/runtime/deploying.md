@@ -24,6 +24,9 @@ keywords:
   - APP_SECRET
   - blocked.json
   - var/log/deployments
+  - app:check
+  - code:seal
+  - SEMITEXA_SEALED_CODE
 ---
 
 # Deploying and Updating a Server
@@ -300,6 +303,28 @@ It builds a manifest from `composer.json`:
 By default it writes `composer.release.json` (`--output` changes the path, inside the project). `--write-root` writes it over `composer.json` and keeps the previous file as `composer.dev-workspace.json`. It needs `composer.lock` to exist.
 
 `update:packages:bootstrap-remote` builds a release archive whenever `composer.release.json` exists.
+
+## When the code is part of an image
+
+The commands above keep the code in a directory next to the containers. A host that builds one image per version, with the code inside, can make the start of a container much shorter.
+
+At every start Semitexa looks through all source files for classes and their attributes. In a directory it remembers unchanged files between starts. In an image it cannot: unpacking gives every file a new change time, so each start reads all of them again and loads every class.
+
+Write the map of the code as the last step of the image's build, when all code is in place, and say that the code does not change after it:
+
+```dockerfile
+COPY . /var/www/html
+RUN composer install --no-dev --no-interaction --optimize-autoloader
+ENV SEMITEXA_SEALED_CODE=1
+RUN php vendor/bin/semitexa app:check && php vendor/bin/semitexa code:seal
+```
+
+- [`app:check`](../reference/commands-app.md) needs no database and no network, and stops the build when the code would not start.
+- [`code:seal`](../reference/commands-code.md) writes `vendor/composer/semitexa_code_map.php`. It is beside Composer's own maps and not in `var/`, which is often a volume.
+- `SEMITEXA_SEALED_CODE` counts only in the environment of the process, as the image's `ENV` sets it. Semitexa does not take it from the project's `.env`, but Docker Compose may: a service with `env_file: .env` gets every line of that file as its environment.
+- If a class did not load at the build and loads on the server, the start looks through the files as before, and says which class it was. Run `code:seal` in the environment the server has.
+- The map is read only while `SEMITEXA_SEALED_CODE` is on, and only by the PHP version, the extensions, the path and the installed packages it was made with. If any of them differs, the start looks through the files as before.
+- With the variable on, a class added or changed after `code:seal` is not found. Leave it off wherever the code can change: in development, and on a server that `update:packages:auto` updates.
 
 ## Is a deploy zero-downtime?
 

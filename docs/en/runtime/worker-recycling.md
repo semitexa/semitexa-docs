@@ -15,6 +15,8 @@ keywords:
   - SWOOLE_MEMORY_WATCHDOG_RATIO
   - SWOOLE_MEMORY_WATCHDOG_INTERVAL
   - SWOOLE_WORKER_NUM
+  - SSR_DEFERRED_REQUEST_ROWS
+  - SWOOLE_SESSION_TABLE_SIZE
   - WorkerMemoryWatchdog
   - InFlightRequests
 ---
@@ -30,6 +32,22 @@ A Semitexa worker is a Swoole process that serves thousands of requests and hold
 `bin/semitexa system:doctor` reports the configured value (check `server.worker-memory`) and warns below `256M`. It reads `PHP_MEMORY_LIMIT`, not the CLI's own `memory_limit`: a CLI process can run with a different limit from the server, and on one production host the CLI said `128M` while every worker ran with `256M`.
 
 With `SEMITEXA_METRICS_ENABLED=1`, `/metrics` shows the figures of the worker that answered, named by `worker_pid`: `worker_memory_usage`, `worker_memory_limit` and `worker_memory_watchdog_threshold`. Ask a few times to see more than one worker.
+
+## Shared memory in a small container
+
+Before the first visitor the server creates tables in memory its workers share: sessions, live streams, pages whose deferred blocks are on their way. Every row costs about 4 KB from the start, with nothing in it, so on a small plan the number of rows matters more than anything stored in them. A server with two workers and the default limits holds about 190 MB of it.
+
+The tables follow what the server may hold, so tell it. With Redis and
+
+```
+SWOOLE_WORKER_NUM=2
+SSE_MAX_CONN_GLOBAL=50
+SSR_DEFERRED_REQUEST_ROWS=256
+```
+
+the same server held 31 MB, measured in December 2026. `SSE_MAX_CONN_GLOBAL` is the number of live streams per worker, so this one serves a hundred open pages. `SSR_DEFERRED_REQUEST_ROWS` (default `4096`, at least `256`) is the number of pages waiting for their deferred blocks; past about 60% of it a page draws those blocks at once, which is slower and never wrong.
+
+With Redis the session table is made small by itself. Without Redis it is where sessions live: keep `SWOOLE_SESSION_TABLE_SIZE` (default `4096`) above the number of visitors you expect at a time. A size given by hand, there or in `SWOOLE_SSE_DELIVER_TABLE_SIZE`, is always used as it is.
 
 ## Recycling after N requests
 
