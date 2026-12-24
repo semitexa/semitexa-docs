@@ -310,10 +310,29 @@ The commands above keep the code in a directory next to the containers. A host t
 
 At every start Semitexa looks through all source files for classes and their attributes. In a directory it remembers unchanged files between starts. In an image it cannot: unpacking gives every file a new change time, so each start reads all of them again and loads every class.
 
-Write the map of the code as the last step of the image's build, when all code is in place, and say that the code does not change after it:
+Write the map of the code as the last step of the image's build, when all code is in place, and say that the code does not change after it.
+
+First keep the secrets out. `COPY` takes the whole project directory, and Docker does not read `.gitignore`: whoever can pull the image could read your keys. Semitexa ships no `.dockerignore`, so write one in the project root:
+
+```
+.env
+.env.*
+!.env.default
+.ssh/
+auth.json
+.git/
+vendor/
+var/ssh/
+var/backups/
+var/cache/
+var/log/
+```
+
+Add any other file of yours that holds a secret or a visitor's data, a SQLite database for example. Do not leave out all of `var/`: `var/migrations/` belongs to the code.
 
 ```dockerfile
-COPY . /var/www/html
+WORKDIR /var/www/html
+COPY . .
 RUN composer install --no-dev --no-interaction --optimize-autoloader
 ENV SEMITEXA_SEALED_CODE=1
 RUN php vendor/bin/semitexa app:check && php vendor/bin/semitexa code:seal
