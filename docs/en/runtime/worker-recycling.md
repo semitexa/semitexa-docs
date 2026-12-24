@@ -47,7 +47,7 @@ SSR_DEFERRED_REQUEST_ROWS=256
 
 the same server held 31 MB, measured in December 2026. `SSE_MAX_CONN_GLOBAL` is the number of live streams per worker, so this one serves a hundred open pages. `SSR_DEFERRED_REQUEST_ROWS` (default `4096`, at least `256`) is the number of pages waiting for their deferred blocks; past about 60% of it a page draws those blocks at once, which is slower and never wrong.
 
-With Redis the session table is made small by itself. Without Redis it is where sessions live: keep `SWOOLE_SESSION_TABLE_SIZE` (default `4096`) above the number of visitors you expect at a time. A size given by hand, there or in `SWOOLE_SSE_DELIVER_TABLE_SIZE`, is always used as it is.
+With Redis the session table is made small by itself. Without Redis it is where sessions live: keep `SWOOLE_SESSION_TABLE_SIZE` (default `4096`) well above the number of sessions opened within `SESSION_LIFETIME` (an hour by default): each keeps its row that long after its last request, and the table takes no new ones when about 70% full. A size given by hand, there or in `SWOOLE_SSE_DELIVER_TABLE_SIZE`, is always used as it is.
 
 ## Recycling after N requests
 
