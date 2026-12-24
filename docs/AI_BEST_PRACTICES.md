@@ -2857,7 +2857,7 @@ fails when the file now checks less:
 
 | Code | Meaning |
 |---|---|
-| `test_file_removed` | the test file is gone, with its assertions |
+| `test_file_removed` | the test file is gone, with its assertions, or has a name PHPUnit does not run (`PriceTest.php` → `PriceCheck.php`) |
 | `test_removed` | a test method with assertions is gone (a rename that keeps the same checks is not) |
 | `assertions_removed` | a method, or the file as a whole, has fewer assertions |
 | `assertion_weakened` | a value check (`assertSame`, `assertCount`, `expectException`, …) became a shape check (`assertNotNull`, `assertIsString`, `assertTrue`, …) |
@@ -2895,6 +2895,16 @@ it is given, and without any at the uncommitted ones; on a clean tree a task
 given with `--trace` brings the files of its commits. A test weakened in a
 commit that nothing names is found by the lint run on its own, which lists the
 waiting commits itself.
+
+A deleted test leaves no bytes to check once it is committed, so the pre-push
+hook asks for it by name: a commit that deletes or renames a `*Test.php` is
+covered only by a passing run that was told of the name the test had. `--files`
+takes that name until the commit is pushed (where a remote branch or an
+upstream is known; elsewhere a commit is where a change ends). In a merge, a
+test that one side deleted is asked of that side's own commit; the merge
+answers for a test it leaves out although git's own merge of the two would have
+kept it. Where git cannot make that merge (before 2.36, or with more than two
+parents), the merge answers for every test gone since its first parent.
 
 For a branch review, `ai:verify --git-ref=origin/master` compares every
 repository of the project with that ref (in the workspace: every package,
