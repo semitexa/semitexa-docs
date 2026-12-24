@@ -328,7 +328,7 @@ var/cache/
 var/log/
 ```
 
-Add any other file of yours that holds a secret or a visitor's data, a SQLite database for example. Do not leave out all of `var/`: `var/migrations/` belongs to the code.
+Add any other file of yours that holds a secret or a visitor's data, a SQLite database for example. Do not leave out all of `var/`: `var/migrations/` belongs to the code. If Composer needs the `auth.json` for a private package, give it to that one step as a [build secret](https://docs.docker.com/build/building/secrets/), which stays in no layer.
 
 ```dockerfile
 WORKDIR /var/www/html
