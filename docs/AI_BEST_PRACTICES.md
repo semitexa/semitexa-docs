@@ -2817,10 +2817,12 @@ field on every `semitexa.brokenFqcn` violation reminds you to run
 ### 23.3b Type errors on changed lines (`phpstan_types`)
 
 The `phpstan_di` target runs at level 0, which checks no argument or return
-types. In the same step it runs PHPStan again at level 5 on the same files
-and keeps what lands on a line the change touched (`git diff -U0 HEAD` in
-the file's own repository). Its diagnostics carry `check: phpstan_types`
-and the signal reads
+types. In the same step it runs PHPStan again on the same files, with the
+config the release gate counts by (`phpstan-strict.neon` at the project root;
+level 5 where a project has none), and keeps what lands on a line the change
+touched: one that differs from `HEAD`, or from the last commit a remote has
+too, in the file's own repository (from the ref alone under `--git-ref`). Its
+diagnostics carry `check: phpstan_types` and the signal reads
 `phpstan_types → N error(s) on changed lines; first: argument.type path:line …`.
 
 - **Callers.** A changed declaration breaks lines that did not change. A
@@ -2829,15 +2831,16 @@ and the signal reads
   (`::send()`, `::$queue`, `::LIMIT`). Callers in files the run does not
   analyse are not seen: name them in `--files` when a signature changes.
 - **Whole files.** A file git does not track counts whole, and so does a
-  renamed one (the diff cannot pair it) and one whose changes git cannot
-  tell. The gate then reports too much rather than nothing.
+  renamed one (the diff cannot pair it), one whose changes git cannot tell,
+  and every one on a branch no remote has a commit of. The gate then reports
+  too much rather than nothing.
 - **Left to `phpstan_di`.** Semitexa's own rules, and anything level 0
   already reported, appear once, under `phpstan_di`.
 - **A deliberate exception** is an inline `@phpstan-ignore <identifier>` with
   the reason beside it; the accepted-violations registry holds Semitexa rules
   only.
 
-Why changed lines only: level 5 reports every older error in a touched file
+Why changed lines only: this run reports every older error in a touched file
 too, and touching a file must not mean owning its history. Why at all: a
 call that left out its first argument — a TypeError on the path meant only
 to log a warning — passed `phpstan_di` and was committed (2026-10-21);
@@ -2847,9 +2850,9 @@ level 5 reported it at once.
 
 A suite can be made green by deleting or loosening the test instead of
 fixing the code, and "all tests pass" is then true and worthless. Whenever a
-changed path is a `*Test.php`, ai:verify compares each changed test file with
-its committed version (`HEAD` of the repository that owns it) and fails when
-the file now checks less:
+changed path is a `*Test.php`, or was one before a rename, ai:verify compares
+each changed test file with what the repository that owns it has committed, and
+fails when the file now checks less:
 
 | Code | Meaning |
 |---|---|
@@ -2858,6 +2861,7 @@ the file now checks less:
 | `assertions_removed` | a method, or the file as a whole, has fewer assertions |
 | `assertion_weakened` | a value check (`assertSame`, `assertCount`, `expectException`, …) became a shape check (`assertNotNull`, `assertIsString`, `assertTrue`, …) |
 | `skip_added` | `markTestSkipped()` / `markTestIncomplete()` added |
+| `vacuous_assertion` | an assertion the change wrote passes on an empty value (`assertStringNotContainsString` on a file nobody could read), and nothing else in the test shows that the value holds something |
 
 The file is the unit: checks moved between methods, or several loose checks
 folded into one exact assertion, do not fire. Every finding is sometimes the
@@ -2870,14 +2874,31 @@ forbid it; it asks the change to say so. An **added** line carrying
 
 in the same test file (for a deleted file, in any file of the change) turns
 the findings into accepted ones, and the reason sits in the diff where a
-reviewer reads it. A marker that was already committed accepts nothing new.
-Run `bin/semitexa lint:test-integrity` on its own to check every uncommitted
-change.
+reviewer reads it. A marker the compared commit already has accepts nothing
+new. Run `bin/semitexa lint:test-integrity` on its own to check every change
+that is not pushed.
+
+The change does not end at a commit. A test is compared with `HEAD`, and,
+while commits wait for a push, with the last commit a remote has too; checking
+less than either is a finding. Against `HEAD` alone, the run that failed before
+the commit passed after it, on the same bytes, and the pre-push hook took that
+pass. Any branch of any remote counts, as the last fetch left it: nothing asks
+the network. When no remote has a commit of the branch, all of it is new; in a
+repository that knows no remote branch and has no upstream set, a commit is
+where a change ends. A renamed test is compared under the name it had there.
+Where git cannot say, the guard fails: it could not compare, so it cannot pass
+the change.
+
+Which tests are compared is a question of its own. ai:verify looks at the files
+it is given, and without any at the uncommitted ones; on a clean tree a task
+given with `--trace` brings the files of its commits. A test weakened in a
+commit that nothing names is found by the lint run on its own, which lists the
+waiting commits itself.
 
 For a branch review, `ai:verify --git-ref=origin/master` compares every
 repository of the project with that ref (in the workspace: every package,
 since the root is none) and passes it on as `lint:test-integrity --base`, so a
-test weakened in an already committed change is found too. A ref that does not
+test weakened in a commit that is already pushed is found too. A ref that does not
 resolve in one of the repositories fails the run instead of leaving that
 repository out. A skip counts where it takes something away: an existing test
 that now skips, or a new test that skips and checks nothing; a new test
