@@ -147,7 +147,7 @@ A failed write never looks like success, and an outage never looks like a missin
 
 ## Receiving uploads
 
-Swoole parses `multipart/form-data`, and `RequestFactory` turns every file part into a `Semitexa\Core\Http\UploadedFile`:
+Swoole parses `multipart/form-data`, and `RequestFactory` turns every file part that carries a file into a `Semitexa\Core\Http\UploadedFile` (an empty file input leaves nothing):
 
 ```php
 public string $field;

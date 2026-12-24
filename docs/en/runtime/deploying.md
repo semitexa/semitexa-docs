@@ -344,9 +344,12 @@ RUN php vendor/bin/semitexa app:check && php vendor/bin/semitexa code:seal
 - [`app:check`](../reference/commands-app.md) needs no database and no network, and stops the build when the code would not start.
 - [`code:seal`](../reference/commands-code.md) writes `vendor/composer/semitexa_code_map.php`. It is beside Composer's own maps and not in `var/`, which is often a volume.
 - `SEMITEXA_SEALED_CODE` counts only in the environment of the process, as the image's `ENV` sets it. Semitexa does not take it from the project's `.env`, but Docker Compose may: a service with `env_file: .env` gets every line of that file as its environment.
-- If a class did not load at the build and loads on the server, the start looks through the files as before, and says which class it was. Run `code:seal` in the environment the server has.
-- The map is read only while `SEMITEXA_SEALED_CODE` is on, and only by the PHP version, the extensions, the path, the installed packages and the modules of `src/modules` it was made with. If any of them differs, the start looks through the files as before.
-- With the variable on, a class added or changed after `code:seal` is not found, unless it is in `src/modules`: an app mounted there makes the start look through the files as before, so seal the image together with its app. Leave it off wherever the code can change: in development, and on a server that `update:packages:auto` updates.
+- `code:seal` stops with an error when a file or a directory of `src/` cannot be read, so the build stops too.
+- The map is read only while `SEMITEXA_SEALED_CODE` is on, and only by the PHP version, the extensions, the path and the installed packages it was made with, over the same `src/`: every file there that Composer can take code from (`.php`, `.inc`, `.hh`, each `composer.json`, and what `autoload.files` names), behind a link to a directory too. If any of them differs or cannot be read, the start looks through the files as before.
+- So does a start where a class that did not load at the build loads now. Run `code:seal` in the environment the server has.
+- Such a start is slow, not wrong. Its log counts it as a skip, `[skip][SealedCodeMap]: 1`; with `BOOT_VERBOSE=1` it says why.
+- An app mounted at `src/modules` into an image sealed without it makes every start such a one: seal the image together with its app. Packages updated in place do the same until `code:seal` runs again.
+- What a package in `vendor/` gains after `code:seal` is not discovered: a new class, or an attribute added to a class. A changed method body does run, because the class is still loaded from its file. Packages are compared by what Composer wrote about them, not file by file. The same goes for a package from a path repository, where `vendor/` holds a link to its working copy. Leave the variable off wherever the code can change: in development, and on a server that `update:packages:auto` updates.
 
 ## Is a deploy zero-downtime?
 
