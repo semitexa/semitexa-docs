@@ -39,7 +39,7 @@ A layout marks its per-page regions on the elements it already has:
 </main>
 ```
 
-That is the whole consumer-facing surface. A request carrying `X-Semitexa-Shell: 1` gets a JSON envelope of those regions plus the title and the page's assets; a request without it gets the document it always got — unless it asks for `Accept: application/json`, which selects that page's JSON representation, a third body described below.
+That is the whole consumer-facing surface. A request carrying `X-Semitexa-Shell: 2` gets a JSON envelope of those regions plus the title and the page's assets; a request without it, or with a lower number, gets the document it always got — unless it asks for `Accept: application/json`, which selects that page's JSON representation, a third body described below.
 
 **One renderer, two shapes.** The chrome-less variant is *read back out of* the rendered document, never rendered its own way. A direct hit, a bookmark, a crawler and a visitor with no JavaScript get exactly what they got before — from the same route, handler and template — and parity is structural rather than something a test has to keep proving.
 
@@ -52,7 +52,9 @@ That is the whole consumer-facing surface. A request carrying `X-Semitexa-Shell:
 - takes scroll restoration off the browser, which otherwise restores an offset that belonged to the previous page;
 - moves focus into the swapped region and announces the new title through a polite live region — a reload does both for free and a swap does neither;
 - re-creates any `<script>` inside arriving markup with **this** document's nonce, because a script parsed out of a fragment is inert until re-created and carries the wrong nonce if it is not;
+- loads the scripts the arriving page adds outside its regions, and waits up to a second for its stylesheets, before it swaps anything;
 - hands the URL back to the browser on any failure. A navigation that cannot be completed as a swap becomes an ordinary one.
+- hands it back as well when the arriving page is of another release than the tab. A tab keeps the import map and the modules it was opened with, so the page's new scripts would run on the old ones and its components could stay empty. The client compares the versions in the assets' addresses (`?v=…`): one file under two versions, and the browser loads the page whole. That is what the number in the header says: `2` is a client that can tell. A tab opened before a site had this client sends `1`, and gets the document.
 - cross-fades the old region into the new with a **view transition** when the app opted in (`<body data-app-view-transitions>`, which the app-shell layout sets from `appViewTransitions`), the browser has one, and motion is not reduced. The synchronous commit — history and DOM together — runs inside the transition's update callback, and the navigation token is checked again there. An app that did not opt in keeps the immediate swap.
 
 `data-nav="off"` on a link is the escape hatch: a sign-out, a download, a different app.
@@ -78,9 +80,9 @@ document.addEventListener('semitexa:navigation:swapped', (event) => {
 });
 ```
 
-`committed` also carries `title` and `regions`. It can come late, because it waits for external scripts in the region, and it does not come at all when one of them fails to load or takes more than a second: the URL then goes back to the browser. A script that loads and then throws does not stop it.
+`committed` also carries `title` and `regions`. It can come late, because it waits for external scripts in the region, and it does not come at all when one of them fails to load or takes more than a second: the URL then goes back to the browser. A script of the region that loads and then throws does not stop it.
 
-Register these listeners in an external script outside the regions, which runs once. A script inside a region runs after `swapped` has fired, so it would miss the swap that brought it, and a classic one runs again each time its region comes back, adding one more listener to `document` every time; an external module runs only once. A region script does its setup where it stands, when it runs. An inline script outside the regions of the arriving page does not run at all: of what stands there, only external files are loaded. Those load before the swap, whatever their place in the document, so one that needs a script in a region or its markup belongs in the region too.
+Register these listeners in an external script outside the regions, which runs once. A script inside a region runs after `swapped` has fired, so it would miss the swap that brought it, and a classic one runs again each time its region comes back, adding one more listener to `document` every time; an external module runs only once. A region script does its setup where it stands, when it runs. An inline script outside the regions of the arriving page does not run at all: of what stands there, only external files are loaded. Those load before the swap, whatever their place in the document, so one that needs a script in a region or its markup belongs in the region too. When one of those scripts does not run, because it is missing, takes more than a second, or stops with an error as it starts, nothing is swapped and the browser loads the page.
 
 ## One authority, not two negotiating
 
