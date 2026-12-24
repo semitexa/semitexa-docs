@@ -7,7 +7,7 @@ summary: What a class must satisfy to be discovered as a tool an agent may call,
 order: 50
 locale: en
 status: canonical
-verified_against: 2026.12.09.0110
+verified_against: 2026.12.24.0813
 keywords:
   - AsTool
   - AsApp
@@ -176,17 +176,28 @@ console then answers a tenant admin with 403.
 ## Serving tools over HTTP: `POST /mcp`
 
 `semitexa/mcp` serves the tools on the `mcp` surface to an MCP client over HTTP, at
-`POST /mcp`. It is off until the project turns it on. While it is off, the route still
-authenticates first, so a valid machine credential gets 404 and anyone else gets 401:
+`POST /mcp`. It is off until the project turns it on, for all its sites or for some:
 
 ```dotenv
+# every site of the app
 MCP_ENDPOINT=on
+# or these two, by tenant id; the root site is `default`
+MCP_ENDPOINT=cloud,museum
 ```
 
-**Who may call it.** Only a machine credential from `semitexa/api` that holds the `mcp`
-scope, sent as `Authorization: Bearer <id>:<secret>`. A session never grants access, and a
-client must not send a session cookie: a signed-in session is resolved before the Bearer
-token, and the route then refuses it with 401 even when the Bearer token is valid.
+On a site where it is off, `/mcp` answers 404 to everyone.
+
+**Who may call it.** Whoever sends a Bearer token of one of three kinds, all kept by `semitexa/api`:
+
+| Token | Who makes it | It works as |
+|---|---|---|
+| a machine credential with the `mcp` scope | you, with `api:credential:issue` | the operator's agent, on one site or on all |
+| an access token | a person, in **Settings** of Semitexa OS | that person, on their site |
+| a connected application | a person, who [signs in and allows it](#let-a-person-connect-their-own-agent) | that person, on their site |
+
+A session never grants access, and a client must not send a session cookie: a signed-in session is
+resolved before the Bearer token, and the route then refuses it with 401 even when the Bearer token
+is valid. A machine credential is sent as `Authorization: Bearer <id>:<secret>`:
 
 ```bash
 # one site's agent
@@ -196,7 +207,9 @@ bin/semitexa api:credential:issue ops-agent --scope=mcp --all-tenants --expires-
 ```
 
 A request without a credential, with a wrong secret, or with a tenant credential sent to
-another tenant's host is answered 401. A credential without the `mcp` scope is answered 403.
+another tenant's host is answered 401. A credential without the `mcp` scope is answered 403, and so
+is a request from a page on another site. Name a browser client of yours in `CORS_ALLOW_ORIGIN`, and
+add `MCP-Protocol-Version` to `CORS_ALLOW_HEADERS` beside `Content-Type` and `Authorization`.
 
 **What it lists.** Whose tools a caller is shown comes from the credential, never from an
 argument. Which site a call acts on is the host the request was sent to: an `--all-tenants`
@@ -209,15 +222,21 @@ credential does not pick a site, it is accepted on every one.
   to no tenant. It never sees an `operatorOnly` tool. A `semitexa/*` package that is mapped
   with `TENANT_*_MODULES` reaches only the tenants it is mapped to.
 
+- an access token or a connected application sees, of those tools, only the ones that say
+  `audience: ToolAudience::Members`. The default is `ToolAudience::Staff`, so a tool nobody thought
+  about is never handed to a person's agent, not even when that person is the site's admin. A tool of
+  an app the site gives only to some people needs the grant too.
+
 A tool the caller is not shown cannot be called by guessing its name either.
 
 **Which tools it serves.** Only a class that implements `Semitexa\Core\Tool\ToolInterface`.
 A tool that is a console command (`#[AsTool]` on an `#[AsCommand]`) is not run over HTTP.
 
 The tool is built by the container, so its injections work. It is called with a `ToolCall`
-whose `surface` is `mcp`, whose `actorId` is the credential's id, and whose `tenantId` is the
-tenant the request resolved to: the same tenant its tenant-aware stores use. An operator
-credential changes what is listed, never whose data a call touches.
+whose `surface` is `mcp`, whose `tenantId` is the tenant the request resolved to, the same tenant
+its tenant-aware stores use, and whose `actorId` is the person's account id, or the credential's id
+when no person is behind the call. An operator credential changes what is listed, never whose data a
+call touches.
 
 **The wire.** Stateless Streamable HTTP: one JSON-RPC 2.0 message per request, JSON back.
 
@@ -231,6 +250,68 @@ credential changes what is listed, never whose data a call touches.
 
 When a tool throws, the caller reads `"<tool>" failed (ref …)` and never the exception's text.
 The log keeps that text under the same ref.
+
+**What it is called.** On connecting (`initialize`) an agent reads the server's name, version and
+instructions. The name is `semitexa` and there are no instructions, until the project says otherwise:
+
+```php
+#[SatisfiesServiceContract(of: McpIntroductionInterface::class)]
+final class ShopIntroduction implements McpIntroductionInterface
+{
+    public function introduce(string $tenantId): ?McpIntroduction
+    {
+        return $tenantId === 'shop'
+            ? new McpIntroduction('Acme shop', 'Call find_product first; place_order needs the id it returns.')
+            : null; // the other sites keep the default
+    }
+}
+```
+
+Everybody who may connect reads the answer, so it says nothing about one person.
+
+### Let a person connect their own agent
+
+A person gives Claude, ChatGPT or another MCP client one address, `https://<site>/mcp`, and no token.
+They sign in on the site and allow it there (OAuth 2.1). The site needs `semitexa/mcp`,
+`semitexa/api` and `semitexa/os`, and three settings:
+
+```dotenv
+APP_URL=https://example.com
+MCP_ENDPOINT=on
+OAUTH_SERVER=on
+```
+
+`APP_URL` is the site's own https address with no path. A request that came to any other host is
+offered no sign-in, so an install with several sites offers it on that one only, and `MCP_ENDPOINT`
+has to include that site. Plain `http` works for `localhost`, `*.localhost` and `*.test`, to try it on
+your machine. For Claude Code:
+
+```bash
+claude mcp add --transport http my-site https://example.com/mcp
+```
+
+Then type `/mcp` in a session, choose the server and sign in. What the person sees:
+
+1. The browser opens the site's desktop. If they are not signed in, they sign in first; the request
+   waits ten minutes.
+2. A dialog names the application, their account, and the address the answer goes to. Any program
+   may register, under any name, so the dialog says when the site does not know the application. It
+   knows Claude and ChatGPT by the address their answers go to. Claude Code takes its answer on your
+   own computer, as any program there could, so it is always one the site does not know: allow it
+   when you have just started the connection yourself.
+3. They press **Allow**, and the agent works as them at `/mcp`, and nowhere else on the site. The
+   dialog comes with every new connection: an earlier yes is not taken for this one.
+
+A connection renews itself, and ends 30 days after its last renewal. The person sees theirs in
+**Settings**, under **Connected applications**, and ends one there. A password reset from an email
+link ends all of them, and so does deleting the account. While an account is disabled, none works.
+
+Some people cannot allow a connection:
+
+- the owner of the install, whose account belongs to no site. Signed in as a user, the owner makes an
+  access token in that user's Settings instead, for 7, 30 or 90 days;
+- someone who still has the password an administrator gave them. They choose their own first;
+- someone whose account belongs to another site, or is not let into this site's desktop.
 
 ## Internal LLM consumption (not tool-based)
 
