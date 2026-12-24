@@ -2832,8 +2832,9 @@ diagnostics carry `check: phpstan_types` and the signal reads
   analyse are not seen: name them in `--files` when a signature changes.
 - **Whole files.** A file git does not track counts whole, and so does a
   renamed one (the diff cannot pair it), one whose changes git cannot tell,
-  and every one on a branch no remote has a commit of. The gate then reports
-  too much rather than nothing.
+  and every one on a branch that shares no commit with any remote branch. The
+  gate then reports too much rather than nothing. Where no remote branch is
+  known and no upstream is set, there is only `HEAD` to compare with.
 - **Left to `phpstan_di`.** Semitexa's own rules, and anything level 0
   already reported, appear once, under `phpstan_di`.
 - **A deliberate exception** is an inline `@phpstan-ignore <identifier>` with
@@ -2875,8 +2876,8 @@ forbid it; it asks the change to say so. An **added** line carrying
 in the same test file (for a deleted file, in any file of the change) turns
 the findings into accepted ones, and the reason sits in the diff where a
 reviewer reads it. A marker the compared commit already has accepts nothing
-new. Run `bin/semitexa lint:test-integrity` on its own to check every change
-that is not pushed.
+new. Run `bin/semitexa lint:test-integrity` on its own to check every
+uncommitted change, and with it the commits that wait for a push.
 
 The change does not end at a commit. A test is compared with `HEAD`, and,
 while commits wait for a push, with the last commit a remote has too; checking
