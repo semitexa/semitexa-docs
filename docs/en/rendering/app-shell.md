@@ -72,7 +72,7 @@ Two events tell your own script where a swap has got to:
 | Event | When | Use it for |
 |---|---|---|
 | `semitexa:navigation:swapped` | The regions, title and metas are in place, before the region's scripts run | Anything that has to follow the page's session: a stream, a subscription |
-| `semitexa:navigation:committed` | The region's external scripts have loaded and classic inline ones have run; an inline module may still be pending | Anything that needs those scripts: reading what they drew, analytics |
+| `semitexa:navigation:committed` | The region's external scripts and its classic inline ones have run; an inline module may still be pending | Anything that needs those scripts: reading what they drew, analytics |
 
 ```js
 document.addEventListener('semitexa:navigation:swapped', (event) => {
@@ -80,9 +80,9 @@ document.addEventListener('semitexa:navigation:swapped', (event) => {
 });
 ```
 
-`committed` also carries `title` and `regions`. It can come late, because it waits for external scripts in the region, and it does not come at all when one of them fails to load or takes more than a second: the URL then goes back to the browser. A script of the region that loads and then throws does not stop it.
+`committed` also carries `title` and `regions`. It can come late, because it waits for external scripts in the region, and it does not come at all when one of them fails to load, takes more than a second, or is a module that does not run (an import it cannot resolve, an error as it starts): the URL then goes back to the browser. A classic script that loads and then throws does not stop it.
 
-Register these listeners in an external script outside the regions, which runs once. A script inside a region runs after `swapped` has fired, so it would miss the swap that brought it, and a classic one runs again each time its region comes back, adding one more listener to `document` every time; an external module runs only once. A region script does its setup where it stands, when it runs. An inline script outside the regions of the arriving page does not run at all: of what stands there, only external files are loaded. Those load before the swap, whatever their place in the document, so one that needs a script in a region or its markup belongs in the region too. When one of those scripts does not run, because it is missing, takes more than a second, or stops with an error as it starts, nothing is swapped and the browser loads the page.
+Register these listeners in an external script outside the regions, which runs once. A script inside a region runs after `swapped` has fired, so it would miss the swap that brought it, and a classic one runs again each time its region comes back, adding one more listener to `document` every time; an external module runs only once. A region script does its setup where it stands, when it runs. An inline script outside the regions of the arriving page does not run at all: of what stands there, only external files are loaded. Those load before the swap, whatever their place in the document, so one that needs a script in a region or its markup belongs in the region too. When one of those scripts is missing, takes more than a second, or is a module that does not run, nothing is swapped and the browser loads the page.
 
 ## One authority, not two negotiating
 
