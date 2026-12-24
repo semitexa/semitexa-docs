@@ -323,8 +323,8 @@ RUN php vendor/bin/semitexa app:check && php vendor/bin/semitexa code:seal
 - [`code:seal`](../reference/commands-code.md) writes `vendor/composer/semitexa_code_map.php`. It is beside Composer's own maps and not in `var/`, which is often a volume.
 - `SEMITEXA_SEALED_CODE` counts only in the environment of the process, as the image's `ENV` sets it. Semitexa does not take it from the project's `.env`, but Docker Compose may: a service with `env_file: .env` gets every line of that file as its environment.
 - If a class did not load at the build and loads on the server, the start looks through the files as before, and says which class it was. Run `code:seal` in the environment the server has.
-- The map is read only while `SEMITEXA_SEALED_CODE` is on, and only by the PHP version, the extensions, the path and the installed packages it was made with. If any of them differs, the start looks through the files as before.
-- With the variable on, a class added or changed after `code:seal` is not found. Leave it off wherever the code can change: in development, and on a server that `update:packages:auto` updates.
+- The map is read only while `SEMITEXA_SEALED_CODE` is on, and only by the PHP version, the extensions, the path, the installed packages and the modules of `src/modules` it was made with. If any of them differs, the start looks through the files as before.
+- With the variable on, a class added or changed after `code:seal` is not found, unless it is in `src/modules`: an app mounted there makes the start look through the files as before, so seal the image together with its app. Leave it off wherever the code can change: in development, and on a server that `update:packages:auto` updates.
 
 ## Is a deploy zero-downtime?
 

@@ -777,7 +777,7 @@ Applies to: class. Repeatable.
     methods: ['POST'],
     responseWith: ResourceResponse::class,
 )]
-final class McpEndpointPayload implements ServedPerSiteInterface
+final class McpEndpointPayload
 ```
 
 — `vendor/semitexa/mcp/src/Application/Payload/Request/McpEndpointPayload.php`

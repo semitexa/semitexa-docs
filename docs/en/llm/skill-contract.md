@@ -176,33 +176,12 @@ console then answers a tenant admin with 403.
 ## Serving tools over HTTP: `POST /mcp`
 
 `semitexa/mcp` serves the tools on the `mcp` surface to an MCP client over HTTP, at
-`POST /mcp`. It is off until the project turns it on: `on` for every site of the app, or the
-tenants that have it. The root site is `default`:
+`POST /mcp`. It is off until the project turns it on. While it is off, the route still
+authenticates first, so a valid machine credential gets 404 and anyone else gets 401:
 
 ```dotenv
-MCP_ENDPOINT=cloud,museum
+MCP_ENDPOINT=on
 ```
-
-Everywhere else `/mcp` answers 404, as an address nobody declared does, with a credential or without.
-
-**What it calls itself.** An agent is told a name and instructions when it connects. Bind
-`Semitexa\Mcp\Domain\Contract\McpIntroductionInterface` to give your own, per site if you like.
-Without it, or where it returns `null`, the server is `semitexa` and gives no instructions:
-
-```php
-#[SatisfiesServiceContract(of: McpIntroductionInterface::class)]
-final class OurMcpIntroduction implements McpIntroductionInterface
-{
-    public function introduce(string $tenantId): ?McpIntroduction
-    {
-        return $tenantId === 'cloud'
-            ? new McpIntroduction('Acme Cloud', 'Create a site first, then write its files, check, and publish.')
-            : null;
-    }
-}
-```
-
-Everybody who may connect reads it, so keep anything about one person out of it.
 
 **Who may call it.** Only a machine credential from `semitexa/api` that holds the `mcp`
 scope, sent as `Authorization: Bearer <id>:<secret>`. A session never grants access, and a
