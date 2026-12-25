@@ -62,6 +62,7 @@ A form several people edit at the same time is a different component, `platform.
 | `submitText` | string | `'Submit'` | Button label. |
 | `submitTone` | string | `'brand'` | The button's tone; `'danger'` for a form that deletes. |
 | `ariaLabel` | string | `null` | Accessible name when the visual title is absent. |
+| `main` | bool | `false` | The form that [the place it stands in](components.md#a-place-that-a-grid-or-a-form-fills) is about, beside other content: its status and its buttons stay at the edges. |
 
 **Slot**: `content` — caller-provided markup, typically one or more `FieldComponent`s. Passed as the third argument of `component('platform.form', props, { content: … })`.
 
@@ -405,6 +406,21 @@ The form root also announces its lifecycle as bubbling DOM events: `ui-form:subm
 ```js
 document.addEventListener('ui-form:accepted', (e) => console.log('saved by', e.detail.action));
 ```
+
+### Changes nobody saved
+
+A form with a button to send it says whether it holds any: `data-ui-form-dirty` stands on its root while it does, and `ui-form:dirty` (`detail.dirty`) is dispatched when that changes.
+
+```js
+addEventListener('beforeunload', (e) => {
+    if (document.querySelector('[data-ui-form-dirty]')) e.preventDefault();
+});
+```
+
+- **A field counts** when its value is not the one the server has: the one it was drawn with, or the one an accepted submit took along. A value typed and put back is no change. A file counts from the moment it is chosen until it is sent.
+- **After an accepted submit** the form holds nothing, but for what was changed while the submit was on its way. Accepted is what the form's action answers (`ui-form:accepted`), and the form takes its word: an action that accepts values without keeping them clears the mark as well. A form without `submitAction` only checks them, and keeps it.
+- **What your handler writes** into a field in answer to something asked in the form (a field was checked, a submit refused) counts as typed. Put there for any other reason, by a live update for one, it is saved.
+- **Reset and Cancel** are buttons of [the place the form fills](components.md#a-place-that-a-grid-or-a-form-fills). Reset gives the fields their saved values. Cancel only tells, `ui-form:cancel` on the form's root: closing is up to whoever opened the form.
 
 A submit is answered after its fields: a field change still in flight when the user presses submit is sent first, and the submit waits for its answer, so a late field verdict can never overwrite the submit's.
 

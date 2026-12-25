@@ -113,6 +113,38 @@ final class ArticleGridActions implements UiGridActionInterface
 - **Trust.** The action list, `actionHandler` and every other prop are signed into the grid. The server runs only an action the grid was rendered with, in a scope it offers, on at most 200 plain ids. The handler must still check that the visitor may run it, and which of the ids they may touch.
 - **Selection** covers only the rows on screen. A row that leaves the page leaves the selection, so a bulk action never reaches a row the visitor can no longer see.
 
+### A place that a grid or a form fills
+
+Put a grid alone in an element that says `ui-fill`, and it lays itself over it: the filters stay at the top, the pages at the bottom, and only the rows scroll, under a header that stays.
+
+```twig
+<main ui-fill>
+    {{ component('platform.grid', {endpoint: '/blog/articles/feed'}) }}
+</main>
+```
+
+- **How high it is.** As high as its parent; a parent without a height of its own needs `--fill-height` on the element, for example `style="--fill-height: 100dvh"`. `--fill-margin` takes it to the edges of a page that pads itself: `--fill-margin: -24px`. A place too low for a middle scrolls whole. On paper nothing scrolls and all of it is printed.
+- **A form** does the same: its title and what it says of a submit stay at the top, its buttons at the bottom, and only the fields scroll. A heading or a line of text beside it stays above or under it.
+- **Beside anything more** a form is a part of the page, as anywhere else, and the page scrolls; a grid is one only beside another grid or a form. `main: true` names the one form the page is about: its status and its buttons stay at the edges while everything between them scrolls.
+- **The form's buttons** are named by the place, not by the form: `ui-form-reset="Reset"` and `ui-form-cancel="Cancel"` add them, `ui-form-save="none"` hides the one that saves. See [Form lifecycle](ui-forms.md#form-lifecycle).
+
+Your own markup fills such a place too: `ui-zones` on its root, and `ui-zone="top"`, `"middle"` or `"bottom"` on the parts right in it. With `ui-fill` on the middle, a grid or a form fills what the other two leave:
+
+```twig
+{{ asset_require('platform-ui:css:zones') }}
+<main ui-fill style="--fill-height: 100dvh">
+    <div ui-zones>
+        <div ui-zone="top">Order 7</div>
+        <div ui-zone="middle" ui-fill>
+            {{ component('platform.grid', {endpoint: '/orders/7/lines'}) }}
+        </div>
+        <div ui-zone="bottom">3 lines, 120 €</div>
+    </div>
+</main>
+```
+
+A grid or a form that fills a place is a container for your CSS: ask `@container ui-grid (width < 600px)` or `@container ui-form (…)`.
+
 [CRUD screens](crud-screens.md) build this from their `actions()`.
 
 `script:` attaches a client mount (`SemitexaComponent.register(name, mount)`) for behaviour that never needs the server.

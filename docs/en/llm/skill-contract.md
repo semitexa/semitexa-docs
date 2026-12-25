@@ -155,6 +155,51 @@ A launch argument is a lowercase word; a hint for an argument the app does not t
 refused. The OS dialog hands the window a `ref` (and a Files `path`) on its entry URL as a
 query parameter.
 
+### The page in the window
+
+The entry page is your own. Extend the OS's layout for windows, and it has the look of the OS around
+it, in light and in dark:
+
+```twig
+{% extends '@project-layouts-Os/layouts/window.html.twig' %}
+
+{% block title %}Orders{% endblock %}
+{% block main %}{{ component('platform.grid', {endpoint: '/os/app/orders/rows'}) }}{% endblock %}
+```
+
+- A grid or a form alone in `main`
+  [fills the window](../rendering/components.md#a-place-that-a-grid-or-a-form-fills): the filters and
+  the pages of the one, the title and the buttons of the other stay at its edges, and only rows or
+  fields scroll. Beside its own button such a form has Reset and Cancel.
+- The blocks `top` and `bottom` are for content of your own that stays in place while `main` scrolls.
+- A link with `?ref=` or `?window=` on the address of an app opens in a window of its own.
+
+A window that holds changes nobody saved asks before it closes: by its cross, by Cancel, or together
+with the window it was opened from. A
+[`platform.form`](../rendering/ui-forms.md#changes-nobody-saved) says that it holds some; a page with a
+form of another kind sets `data-unsaved` on `<html>` while it does, and takes it away. In a window of
+its own the browser asks, in its own words. Closed from another tab or by the assistant, a window goes
+without a question.
+
+### `#[AppWindow]`: a window that behaves otherwise
+
+It stands on the app's class, once for each window that needs it:
+
+```php
+use Semitexa\Core\Tool\AppWindow;
+use Semitexa\Core\Tool\AsApp;
+
+#[AsApp(name: 'Orders', title: 'Orders', entry: '/os/app/orders')]
+#[AppWindow('record', askUnsaved: false)]
+#[AppWindow('quick', buttons: ['save'])]
+final class OrdersApp {}
+```
+
+Without a name it is the app's main window. With one it is another, and `/os/app/orders?window=quick`
+opens it, so two windows over one page can behave differently. `buttons` says which of `save`, `reset`
+and `cancel` a form in the window has. A window with no attribute of its own is as the main one, and
+that asks and has all three unless it says otherwise.
+
 ## Whose launcher a tool or app is in
 
 On an install with several sites, a site's admin is offered only part of the manifest. A tool or app
@@ -286,10 +331,25 @@ MCP_ENDPOINT=on
 OAUTH_SERVER=on
 ```
 
-`APP_URL` is the site's own https address with no path. A request that came to any other host is
-offered no sign-in, so an install with several sites offers it on that one only, and `MCP_ENDPOINT`
-has to include that site. Plain `http` works for `localhost`, `*.localhost` and `*.test`, to try it on
-your machine. For Claude Code:
+`APP_URL` is the site's own https address with no path, and a request that came to any other host is
+offered no sign-in. Plain `http` works for `localhost`, `*.localhost` and `*.test`, to try it on your
+machine.
+
+On an install with several sites, name the ones that have it by tenant id, in both settings, and give
+each its own address:
+
+```dotenv
+MCP_ENDPOINT=cloud,museum
+OAUTH_SERVER=cloud,museum
+TENANT_CLOUD_PUBLIC_DOMAIN=cloud.example.com
+TENANT_MUSEUM_PUBLIC_DOMAIN=museum.example
+```
+
+The root site is `default`; its address is `APP_URL`, or `TENANT_DEFAULT_PUBLIC_DOMAIN` without one. Any
+other site without a public domain is at `APP_URL` only when that host is among its own
+`TENANT_<ID>_DOMAINS`. A site that states no address has no sign-in for agents.
+
+For Claude Code:
 
 ```bash
 claude mcp add --transport http my-site https://example.com/mcp
@@ -309,7 +369,8 @@ Then type `/mcp` in a session, choose the server and sign in. What the person se
 
 A connection renews itself, and ends 30 days after its last renewal. The person sees theirs in
 **Settings**, under **Connected applications**, and ends one there. A password reset from an email
-link ends all of them, and so does deleting the account. While an account is disabled, none works.
+link ends all of them, and so does deleting the account. While an account is disabled, none works;
+enabled again, those that have not ended in the meantime do.
 
 Some people cannot allow a connection:
 

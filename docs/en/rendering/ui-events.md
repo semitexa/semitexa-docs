@@ -171,6 +171,10 @@ Some components cannot be drawn again from their props: one with `#[UiState]` pr
 event after its contexts expired. If its events are signed again it goes on, for as long as the server
 keeps its state: 12 hours after it was last drawn.
 
+An [island](components.md#islands-live-components) is not renewed this way. Its events are signed anew
+each time it is drawn again, after something it reads was written. One that was not drawn again for five
+minutes, or one a guest sees, which never is, says it is out of date at its next event.
+
 ## Frontend event runtime (capture-only)
 
 Shipped in this slice. The runtime is a tiny IIFE (`packages/semitexa-platform-ui/src/Application/Static/js/event-runtime.js`) loaded globally via the asset manifest with `defer`. It scans the DOM for `<script type="application/json" data-ui-event-manifest>` blocks emitted by the server, attaches one document-level capture-phase delegated listener per distinct native event name across all manifests, and **captures matches locally**. Capturing on its own sends nothing; the [transport bridge](#frontend-transport-bridge) is what posts a captured event to HUG.
@@ -584,6 +588,7 @@ Lifecycle CustomEvents on `document` (every detail carries `dispatchId` for corr
 - `semitexa:ui-event:failed`       (on non-2xx or thrown; `detail = {captured, dispatchId, status?, response?, error?, phase}`)
 - `semitexa:ui-patch:applied`      (one per successfully applied response patch; `detail = {patch, captured, index}`)
 - `semitexa:ui-patch:failed`       (one per response patch that could not apply; `detail = {patch, captured, index, reason}`)
+- `semitexa:ui-update:before` and `semitexa:ui-update:after`  (around every change the server makes to the page that can reach a field; `detail = {captured, keptValues}`, where `captured` is the event it answers, or null, and `keptValues` says that a component is drawn again after its contexts expired, with what was typed left in it. An attribute it sets, or a text, is told only when it can reach one: a textarea's, or a text that replaces fields. They may nest: a listener that changes the page in one starts another)
 
 The bridge does **not** call `preventDefault` / `stopPropagation`.
 
