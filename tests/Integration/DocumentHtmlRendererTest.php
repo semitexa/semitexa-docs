@@ -121,6 +121,43 @@ MD,
         self::assertStringNotContainsString('language-semitexa-diagram', $content);
     }
 
+    /**
+     * Without /u, \R takes the second byte of «х» for the end of a line, and
+     * wordwrap() cuts at a number of bytes: the box was not drawn, or its text
+     * came in half letters.
+     */
+    #[Test]
+    public function a_box_keeps_the_letters_of_its_text(): void
+    {
+        $document = new ResolvedDocument(
+            id: new DocumentId('architecture', 'flow-uk'),
+            metadata: new DocumentMetadata('Рух запиту', 'Рух запиту.', 10),
+            markdown: <<<'MD'
+```semitexa-diagram
+title: Рух запиту
+node: in | Вхід | Перевіряє введене й передає далі | 0 | 0
+node: out | Вихід | Надзвичайнодовгесловобезжодногопробілу | 1 | 0
+edge: in -> out | перехід
+```
+MD,
+            path: '/docs/uk/flow.md',
+        );
+
+        $content = (new DocumentHtmlRenderer())->renderHtml($document)->content;
+
+        self::assertSame(1, preg_match('#<svg.*</svg>#s', $content, $svg));
+        preg_match_all('#<text[^>]*>([^<]*)</text>#', $svg[0], $texts);
+        self::assertSame([
+            'перехід',
+            'Вхід',
+            'Перевіряє введене й передає',
+            'далі',
+            'Вихід',
+            'Надзвичайнодовгесловобезжод',
+            'ногопробілу',
+        ], $texts[1]);
+    }
+
     #[Test]
     public function a_supplied_coordinate_that_is_not_a_number_is_a_typo_not_a_default(): void
     {

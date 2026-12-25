@@ -63,6 +63,17 @@ final class ReferenceExampleNeedsItsArgumentsTest extends TestCase
         self::assertStringContainsString('#[EntryMark]', $found['EntryMark']['snippet']);
     }
 
+    /** Without /u, \R ends a line inside «х»: the example came with half a letter and a line break in its text. */
+    #[Test]
+    public function an_example_keeps_the_letters_of_its_text(): void
+    {
+        file_put_contents($this->root . '/vendor/semitexa/sample/tests/BGoodTest.php', "<?php\r\n#[EntryMark(reason: 'Рух вікна')]\r\nfinal class Good {}\r\n");
+
+        $found = $this->harvest([['name' => 'reason', 'type' => 'string', 'optional' => false]]);
+
+        self::assertSame("#[EntryMark(reason: 'Рух вікна')]\nfinal class Good {}", $found['EntryMark']['snippet'] ?? null);
+    }
+
     /**
      * @param list<array<string, mixed>> $parameters
      * @return array<string, array{file: string, snippet: string}>

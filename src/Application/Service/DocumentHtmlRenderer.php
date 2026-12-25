@@ -132,7 +132,7 @@ final class DocumentHtmlRenderer
             '#<pre><code class="language-semitexa-command">(.*?)</code></pre>#s',
             function (array $match) use (&$index): string {
                 $source = html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                $parts = preg_split('/^---\h*$/m', trim($source), 2);
+                $parts = preg_split('/^---[ \t]*$/m', trim($source), 2);
                 if ($parts === false || count($parts) !== 2) {
                     return $match[0];
                 }
@@ -205,7 +205,7 @@ final class DocumentHtmlRenderer
         $edges = [];
         $nextColumn = 0;
 
-        foreach (preg_split('/\R/', trim($source)) ?: [] as $rawLine) {
+        foreach (preg_split('/\r\n|\n|\r/', trim($source)) ?: [] as $rawLine) {
             $line = trim($rawLine);
             if ($line === '' || str_starts_with($line, '#')) {
                 continue;
@@ -400,7 +400,9 @@ final class DocumentHtmlRenderer
      */
     private function wrapDescription(string $description): array
     {
-        $lines = explode("\n", wordwrap($description, 27, "\n", true));
+        // Words up to 27 letters a line; a longer one is cut. wordwrap() counts bytes, and cuts inside a letter.
+        preg_match_all('/\S(?:.{0,26}(?=\s|$)|.{0,26})/us', $description, $found);
+        $lines = array_map(rtrim(...), $found[0]);
         if (count($lines) <= 2) {
             return $lines;
         }
