@@ -128,7 +128,7 @@ Every Platform UI component render emits a per-instance **signed event manifest*
 **Helpers**
 
 - `ui_component_instance(): string` — returns a fresh `uci_<16hex>` per render. Stamp it once at the top of a component template and pass it into `ui_event_manifest()` and the root `data-ui-component-instance-id` attribute.
-- `ui_event_manifest(instanceId, ttlSeconds = null): Markup` — emits the `<script type="application/json" data-ui-event-manifest="…">` block for the component currently rendering. Reads the component identity from Twig's `_component` context; throws if called outside a Platform UI component. Returns an empty `events: []` array when no `#[UiOn]` declarations exist.
+- `ui_event_manifest(instanceId, ttlSeconds = null, eventConfig = {}, dp = null, renew = null): Markup` — emits the `<script type="application/json" data-ui-event-manifest="…">` block for the component currently rendering. Reads the component identity from Twig's `_component` context; throws if called outside a Platform UI component. Returns an empty `events: []` array when no `#[UiOn]` declarations exist. `renew` is for [a page left open](#a-page-left-open).
 
 **Render-time service**
 
@@ -139,6 +139,37 @@ Every Platform UI component render emits a per-instance **signed event manifest*
 - No `<script>` ever contains executable JavaScript — the type is `application/json`, browsers parse it as data.
 - No `onclick` / `onchange` / `oninput` / `data-ui-handler` / `data-ui-event-url` attributes are emitted anywhere.
 - No method name or class FQCN appears in the rendered HTML.
+
+### A page left open
+
+An event's context lives for five minutes, and a page stays open for hours. So the root of a
+component with events also carries `data-ui-refresh`, a signed token that lives for a day. When an
+event is refused because its context expired, the runtime sends the token, gets new contexts and
+sends the event once more. The visitor notices nothing, and what they typed stays.
+
+There are two ways to renew a component:
+
+- **It is drawn again from its props.** This is the default, and it suits a component its props draw
+  completely: a field, a counter.
+- **Its events are signed again, and it stays as it stands.** This is for a component its props do not
+  draw completely: a form, whose fields stand in a slot, or a grid, whose rows the browser filled in.
+  A component with something in its slots gets it by itself. One of your own that a script fills says
+  so in its template: `{{ ui_event_manifest(_ui_instance, renew: true) }}`.
+
+Either way it keeps the props it was first drawn with, not those the page would give it now. A component
+whose events are signed again is not drawn either, so a right that is asked about only while it is drawn
+is not asked about for the rest of that day. Put a check that must hold for every event into its handler,
+or for a form into its submit action. An authorizer that also implements `UiRefreshAuthorizerInterface`
+is asked before every renewal.
+
+A renewal is refused when the visitor signed in or out in the meantime, and it can be refused after an
+update of the site. That part of the page then says "This part of the page is out of date" beside a
+Reload button, and what was typed is still in it.
+
+Some components cannot be drawn again from their props: one with `#[UiState]` properties, with more than
+1 KB of props, or with a prop that holds an object. Such a component says it is out of date at the first
+event after its contexts expired. If its events are signed again it goes on, for as long as the server
+keeps its state: 12 hours after it was last drawn.
 
 ## Frontend event runtime (capture-only)
 

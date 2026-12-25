@@ -169,7 +169,7 @@ if ($file === null) {
 $path = $file->moveTo($storageDir);   // server-chosen name + extension from the sniffed type
 ```
 
-1. The field renders a **signed upload context**: the field, the accepted MIME patterns and the size limit, bound to the visitor's session and tenant.
+1. The field renders a **signed upload context**: the field, the accepted MIME patterns and the size limit, bound to the visitor's session and tenant. It holds for a day, so a page that is open already takes files by the old limits until it is loaded again.
 2. Choosing a file sends it at once through HUG as multipart `{upload: <context>, file}` (XHR, so the `<progress>` moves; `ui-upload:start|progress|done|error|end` events bubble from the field).
 3. The server checks the size, then the type **the bytes are** (`finfo`). The browser's Content-Type and the file name are claims, not evidence. A file that passes is stored under an id the server chose (`var/tmp/ui-uploads`, one hour TTL, swept as new uploads arrive). The answer is a **signed one-time ticket**, and that ticket — never the file — becomes the field's value, so `required`, validation and the form snapshot work as for any field.
 4. The form action redeems the ticket with `UiUploadTickets::fromForm($context, $field)`. That works only for a field the form signed, only for the field the ticket was issued to, only in the same session, and only once. The result is a `UiUploadedFile` with `size`, `mimeType`, `extension()` (from the sniffed type) and `clientName` (for display only), plus `contents()` and `moveTo($dir, ?$basename)`.

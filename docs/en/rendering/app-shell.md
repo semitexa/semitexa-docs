@@ -65,7 +65,7 @@ A swap replaces regions, and what lives outside them stays: a component in the s
 
 - deferred slots of the arriving page fill as on a full load, and the old page's stream closes;
 - a feed outside the regions moves to the new session. On a page with no session it pauses, a grid fetching its rows once, and the next live page resumes it with the current view. A feed first opened on a page with no session stays on pull;
-- a component outside the regions keeps the context it was drawn with, which names the first page's session. The client says which session it listens on, and the answer to that component's event comes back in the response instead of over a stream that is gone. When that context expires, the component redraws itself on its next event, as it does on any page.
+- a component outside the regions keeps the context it was drawn with, which names the first page's session. The client says which session it listens on, and the answer to that component's event comes back in the response instead of over a stream that is gone. When that context expires, the component's next event renews it, as on any page: it is drawn again, or its events are signed again. One that cannot be renewed says that it is out of date ([A page left open](ui-events.md#a-page-left-open)).
 
 Two events tell your own script where a swap has got to:
 
