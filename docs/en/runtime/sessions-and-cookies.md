@@ -3,7 +3,7 @@ id: runtime/sessions-and-cookies
 section: runtime
 slug: sessions-and-cookies
 title: Sessions and Cookies
-summary: The session contract and its Swoole Table storage, typed session segments, flash messages, and reading and writing cookies.
+summary: The session contract, where sessions are kept and what a request saves, typed session segments, flash messages, and reading and writing cookies.
 order: 20
 locale: en
 status: canonical
@@ -14,6 +14,7 @@ keywords:
   - flash
   - setCookie
   - Swoole Table
+  - Redis
 ---
 
 # Sessions and Cookies
@@ -24,7 +25,7 @@ This document describes how sessions and cookies work in Semitexa: lifecycle, st
 
 ## Overview
 
-- **Session**: server-side session storage (Swoole Table), identified by a 32-character cookie. Data is read at request start and saved at request end.
+- **Session**: kept on the server, in Redis or in a Swoole Table, and identified by a 32-character cookie. A request reads its session when it starts and saves what it changed when it ends.
 - **Cookies**: read from the incoming request; new cookies are queued in a **CookieJar** and sent in the response as `Set-Cookie` headers.
 - **Request-scoping**: each request gets its own `Session`, `CookieJar`, and `Request`. Handlers receive the **same** `CookieJar` instance that the framework uses to send cookies, so any cookie set in a handler is included in the response. **Why:** so that cookies set in a handler are actually sent to the browser without mixing state between requests or losing them due to a different jar instance.
 
@@ -35,7 +36,7 @@ This document describes how sessions and cookies work in Semitexa: lifecycle, st
 ### Contract and implementation
 
 - **Interface**: `Semitexa\Core\Session\SessionInterface`
-- **Implementation**: `Semitexa\Core\Session\Session` (in-memory bag + Swoole Table persistence)
+- **Implementation**: `Semitexa\Core\Session\Session` (an in-memory bag over the store)
 
 Session methods:
 
@@ -46,18 +47,18 @@ Session methods:
 | `has($key)`, `remove($key)`, `clear()` | Key presence / removal |
 | `getId()` | Session id (32 hex chars) |
 | `regenerate()` | New id after login (prevents fixation); applied on `save()` |
-| `flash($key, $value)` | One-time message for the **next** request |
+| `flash($key, $value)` | One-time message, kept until it is read |
 | `getFlash($key, $default)` | Read and consume flash message |
 | `getPayload($payloadClass)` | Typed segment (see below) |
 | `setPayload($payload)` | Persist typed segment |
-| `save()` | Persist to storage (called by framework at end of request) |
+| `save()` | Save what this request changed (called by the framework at the end of the request) |
 
 ### Lifecycle
 
 1. **Request start** (`Application::handleRequest`):
    - `initSessionAndCookies($request)` runs.
    - Session id is taken from cookie `SESSION_COOKIE_NAME` (default `semitexa_session`) if present and 32 chars; otherwise a new id is generated.
-   - `Session` is created with `SwooleTableSessionHandler`; data is read from Swoole Table.
+   - `Session` is created over the store in use (see [Storage](#storage)), and its data is read from there.
    - `Session`, `CookieJar`, and `Request` are stored in the **request-scoped container**.
 
 2. **During request**:
@@ -67,22 +68,23 @@ Session methods:
    - `finalizeSessionAndCookies($request, $response)` runs: `session->save()`, then the session cookie is added to the CookieJar, and all `Set-Cookie` lines from the jar are attached to the response.
    - The Swoole server sends each `Set-Cookie` line via `rawcookie()` before other headers.
 
-### Storage: Swoole Table
+### Requests that run side by side
 
-- **Handler**: `Semitexa\Core\Session\SwooleTableSessionHandler` (read/write/destroy).
-- **Table holder**: `Semitexa\Core\Session\SwooleSessionTableHolder` (static `getTable()` / `setTable()`).
+One browser often has several requests on their way: a page that is still loading, a form that is being saved, a live stream. Each of them saves only the keys it set or removed, over what the session holds by then, and leaves the others alone.
 
-The table must be created and set **before** workers start. In `server.php`:
+What is under a key is not merged. Of two requests that change the same key, the later save holds, for the whole value. So a list that several requests add to loses entries; give each entry a key of its own, or keep the list in the database. A typed segment is one key too: of two requests that save the same payload, the later one holds for all its fields.
 
-```php
-$sessionTable = new Table(10000);
-$sessionTable->column('data', Table::TYPE_STRING, 65535);
-$sessionTable->column('expires_at', Table::TYPE_INT);
-$sessionTable->create();
-SwooleSessionTableHolder::setTable($sessionTable);
-```
+### Storage
 
-Session data is stored as JSON in the `data` column; `expires_at` is used for TTL. Expired rows are removed on read.
+- **Redis**, when `REDIS_HOST` is set (`Semitexa\Core\Session\RedisSessionHandler`). Several servers can share the sessions, and a restart keeps them.
+- **A Swoole Table** in the server's own memory otherwise (`Semitexa\Core\Session\SwooleTableSessionHandler`). It serves one server, and a restart ends every session. The framework creates the table before the workers start.
+
+Session data is stored as JSON, so put plain values and arrays into it.
+
+The table has a fixed size, and so has a session in it: `SWOOLE_SESSION_TABLE_SIZE` rows of `SWOOLE_SESSION_MAX_BYTES` bytes each.
+
+- When the table is full, a new session takes the place of those that expire soonest, and their visitors are signed out. How many rows a site needs is in [Worker recycling](worker-recycling.md).
+- A session that would grow longer than its row is not stored: what the request changed in it is lost, and the session stays what it was before. The log says so, at most once a minute, with its size, the limit and its largest keys. Keep ids in a session and the records in the database.
 
 ### Typed session segments (getPayload / setPayload)
 
@@ -113,8 +115,8 @@ The segment name (`user_prefs`) is the key under which the payload is stored; ot
 
 ### Flash messages
 
-- `$session->flash('message', 'Saved.')` — will be available only on the **next** request.
-- `$session->getFlash('message')` — returns the value and removes it.
+- `$session->flash('message', 'Saved.')` leaves a message for a later request; the one that leaves it does not see it.
+- `$session->getFlash('message')` returns the message and removes it. Until then it waits, however many requests come in between.
 
 Use for one-time notices (e.g. “Record saved”) after redirect.
 
@@ -124,6 +126,8 @@ Use for one-time notices (e.g. “Record saved”) after redirect.
 |----------|---------|-------------|
 | `SESSION_COOKIE_NAME` | `semitexa_session` | Name of the session cookie |
 | `SESSION_LIFETIME` | `3600` | Session lifetime in seconds (used for cookie `Max-Age` and storage TTL) |
+| `SWOOLE_SESSION_TABLE_SIZE` | `4096` | Rows of the session table, without Redis |
+| `SWOOLE_SESSION_MAX_BYTES` | `65535` | The longest session a row of that table takes, in bytes of JSON |
 
 ---
 
@@ -195,7 +199,7 @@ So: CookieJar → `getSetCookieLines()` → response headers → server → `raw
 |------|------|
 | Session interface | `src/Session/SessionInterface.php` |
 | Session implementation | `src/Session/Session.php` |
-| Session storage | `src/Session/SwooleTableSessionHandler.php`, `src/Session/SwooleSessionTableHolder.php` |
+| Session storage | `src/Session/RedisSessionHandler.php`, `src/Session/SwooleTableSessionHandler.php`, `src/Session/SwooleSessionTableHolder.php` |
 | Session segment attribute | `src/Session/Attribute/SessionSegment.php` |
 | Cookie jar interface | `src/Cookie/CookieJarInterface.php` |
 | Cookie jar implementation | `src/Cookie/CookieJar.php` |
@@ -203,4 +207,4 @@ So: CookieJar → `getSetCookieLines()` → response headers → server → `raw
 | RequestContext / request-scoped values | `src/Container/RequestScopedContainer.php`, `src/Container/RequestContext.php` |
 | Request cookies (parsing) | `src/RequestFactory.php` (Cookie header + Swoole cookie merge) |
 | Sending Set-Cookie in Swoole | `server.php` (`parseSetCookieLineAndSend`, request callback) |
-| Session table setup | `server.php` (Table create + `SwooleSessionTableHolder::setTable`) |
+| Session table setup | `src/Server/SwooleBootstrap.php`, `src/Session/SwooleSessionTableHolder.php` (`createTable`) |
