@@ -418,7 +418,7 @@ addEventListener('beforeunload', (e) => {
 ```
 
 - **A field counts** when its value is not the one the server has: the one it was drawn with, or the one an accepted submit took along. A value typed and put back is no change. A file counts from the moment it is chosen until it is sent.
-- **After an accepted submit** the form holds nothing, but for what was changed while the submit was on its way. Accepted is the answer of the form's action (`ui-form:accepted`), which has saved the values by then: a form without `submitAction` only checks them, and keeps the mark.
+- **After an accepted submit** the form holds nothing, but for what was changed while the submit was on its way. Accepted is what the form's action answers (`ui-form:accepted`), and the form takes its word: an action that accepts values without keeping them clears the mark as well. A form without `submitAction` only checks them, and keeps it.
 - **What your handler writes** into a field in answer to something asked in the form (a field was checked, a submit refused) counts as typed. Put there for any other reason, by a live update for one, it is saved.
 - **Reset and Cancel** are buttons of [the place the form fills](components.md#a-place-that-a-grid-or-a-form-fills). Reset gives the fields their saved values. Cancel only tells, `ui-form:cancel` on the form's root: closing is up to whoever opened the form.
 
