@@ -143,7 +143,7 @@ final class ReferenceGenerator
                 continue;
             }
 
-            $lines = preg_split('/\R/', $body) ?: [];
+            $lines = preg_split('/\r\n|\n|\r/', $body) ?: [];
             foreach ($lines as $offset => $line) {
                 if (preg_match('/^\s*#\[([A-Z][A-Za-z0-9]*)\s*[(\]]/', $line, $match) !== 1) {
                     continue;

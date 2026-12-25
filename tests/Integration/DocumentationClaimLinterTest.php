@@ -124,6 +124,17 @@ MD);
         self::assertSame(4, $findings[0]['line'], 'The line reported must be the one inside the block.');
     }
 
+    /** Without /u, \R takes the second byte of «х» for the end of a line. */
+    #[Test]
+    public function a_letter_is_no_end_of_a_line(): void
+    {
+        $invented = $this->lint("Рух і вхід:\r\n\r\n```php\r\n#[AsInvented]\r\nfinal class Thing {}\r\n```\r\n");
+        $unstamped = $this->lint("---\r\nsummary: Дах---\r\nstatus: published\r\n---\r\n# Page\r\n");
+
+        self::assertSame([4], array_column($invented, 'line'));
+        self::assertSame(['verified_against'], array_column($unstamped, 'claim'), 'the front matter goes on after the summary');
+    }
+
     #[Test]
     public function an_attribute_from_another_library_is_not_an_invention(): void
     {

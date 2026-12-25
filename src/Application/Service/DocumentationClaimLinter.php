@@ -93,7 +93,7 @@ final class DocumentationClaimLinter
                 $findings[] = $releaseFinding;
             }
 
-            $lines = preg_split('/\R/', $body) ?: [];
+            $lines = preg_split('/\r\n|\n|\r/', $body) ?: [];
             $claims = $this->claims($lines);
             if ($instructionsRoot !== null && str_contains($path, '/skills/')) {
                 // A skill drives shell scripts: its `KEY=value` lines are their
@@ -177,7 +177,7 @@ final class DocumentationClaimLinter
      */
     private function releaseMetadataFinding(string $body, string $path, ?string $installedRelease): ?array
     {
-        if (preg_match('/\A---\R(.*?)\R---\R/s', $body, $frontMatter) !== 1) {
+        if (preg_match('/\A---(?:\r\n|\n|\r)(.*?)(?:\r\n|\n|\r)---(?:\r\n|\n|\r)/s', $body, $frontMatter) !== 1) {
             return null;
         }
 
