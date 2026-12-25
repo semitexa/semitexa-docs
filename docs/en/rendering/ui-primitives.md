@@ -256,7 +256,7 @@ The playground only consumes public APIs — primitive declarations and the `pri
 - No **per-handler validation pipeline**. Handlers receive the raw (guard-scrubbed) payload; richer per-event payload schemas land later.
 - No **DI-managed components yet**. Components must have a no-required-arg constructor. If they don't, the dispatcher returns 422 `cannot_instantiate_component` — by design, not a regression.
 - The transport bridge **attaches automatically once the runtime has parsed an event manifest**, and posts captured events to HUG (`/__semitexa_hug`). A page with no manifest never attaches, so a page without events makes no network requests. A page opts out by setting `window.SEMITEXA_UI_DISABLE_AUTOATTACH = true` before the runtime loads (see [UI events](ui-events.md#frontend-transport-bridge)).
-- `SignedContext::sign` adds a TTL (default 300s). Captured events for an expired ctx will return 403 `invalid_signed_ctx`. Re-rendering the component reissues the ctx; no in-place re-sign API exists yet.
+- `SignedContext::sign` adds a TTL (default 300s). An event with an expired ctx is refused; the runtime then renews the component, drawn again or its events signed again in place, and sends the event once more. Which component gets which, and which gets neither, is in [A page left open](ui-events.md#a-page-left-open).
 - Bind is **server-rendered projection only** — no client-side two-way binding, no live updates.
 - Bind currently projects **`value` only**. `checked` / `selected` are not wired yet.
 - `ProvidesUiPart` methods are pure projections; no IO, no service calls, no external data providers.

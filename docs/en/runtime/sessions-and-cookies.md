@@ -70,7 +70,7 @@ Session methods:
 
 ### Requests that run side by side
 
-One browser often has several requests on their way: a page that is still loading, a form that is being saved, a live stream. Each of them saves only the keys it set or removed, over what the session holds by then, and leaves the others alone.
+One browser often has several requests on their way: a page that is still loading, a form that is being saved, a live stream. Each of them saves only the keys it set or removed, over what the session holds by then, and leaves the others alone. The exception is `clear()`: the request that called it empties the whole session when it is saved, with what the others stored in the meantime.
 
 What is under a key is not merged. Of two requests that change the same key, the later save holds, for the whole value. So a list that several requests add to loses entries; give each entry a key of its own, or keep the list in the database. A typed segment is one key too: of two requests that save the same payload, the later one holds for all its fields.
 
@@ -116,7 +116,7 @@ The segment name (`user_prefs`) is the key under which the payload is stored; ot
 ### Flash messages
 
 - `$session->flash('message', 'Saved.')` leaves a message for a later request; the one that leaves it does not see it.
-- `$session->getFlash('message')` returns the message and removes it. Until then it waits, however many requests come in between.
+- `$session->getFlash('message')` returns the message, which goes when the request is saved. Until then it waits, however many requests come in between, and two requests that run side by side can both show it.
 
 Use for one-time notices (e.g. “Record saved”) after redirect.
 
