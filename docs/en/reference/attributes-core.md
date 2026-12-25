@@ -16,6 +16,26 @@ verified_against: next
 
 Every attribute declared by `Core`, with the signature the code has and a usage quoted from the codebase.
 
+## `#[AppWindow]`
+
+`Semitexa\Core\Tool\AppWindow`
+
+Applies to: class. Repeatable.
+
+| parameter | type | required |
+|---|---|---|
+| `name` | `string` | no |
+| `askUnsaved` | `bool` | no |
+| `buttons` | `array` | no |
+
+```php
+#[AppWindow('record', askUnsaved: false)]
+#[AppWindow('quick-add', buttons: ['save'])]
+final class WindowOrdersApp
+```
+
+— `vendor/semitexa/core/tests/Unit/Tool/AppWindowTest.php`
+
 ## `#[AsApp]`
 
 `Semitexa\Core\Tool\AsApp`
