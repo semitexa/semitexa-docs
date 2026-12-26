@@ -148,6 +148,8 @@ A task is a route that a class says it asks by:
 #[AsksLlmRoute('letters', title: 'Answers to letters')]
 final class LetterWriter
 {
+    private const SYSTEM = 'Answer the letter in two friendly sentences.';
+
     #[InjectAsReadonly]
     protected LlmProviderResolver $llm;
 
