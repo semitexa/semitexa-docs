@@ -297,7 +297,7 @@ While an action is in flight, the runtime marks it — no markup needed:
 
 - the component root gets `aria-busy="true"`;
 - the part that fired it (and a submit's own button) gets `data-loading` — a `platform.button` shows its spinner after a 150 ms grace period, so a fast answer never flickers;
-- a submitting form turns its inputs readonly and its buttons disabled, and a second submit (double click, Enter) is dropped.
+- a submitting form turns its inputs readonly and its buttons and lists disabled, and a second submit (double click, Enter) is dropped. It stays so until all of its answer is here, the patches that come by the page's stream included, or for 1.5 seconds after the answer if they do not come.
 
 Everything else is declared with `ui-loading` (after Symfony UX):
 
@@ -310,7 +310,7 @@ Everything else is declared with `ui-loading` (after Symfony UX):
 | `action(save)\|…` / `action(form.submit)\|…` | only for that part (and event) |
 | `delay\|…` / `delay(500)\|…` | only if it takes longer than 200 ms / 500 ms |
 
-Several directives sit in one attribute, separated by spaces; `action()` and `delay()` bind the directive they lead. The action's own answer undoes all of it.
+Several directives sit in one attribute, separated by spaces; `action()` and `delay()` bind the directive they lead. The action's own answer undoes all of these.
 
 ## Optimistic updates
 
