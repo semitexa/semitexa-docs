@@ -369,8 +369,8 @@ Then type `/mcp` in a session, choose the server and sign in. What the person se
 
 A connection renews itself, and ends 30 days after its last renewal. The person sees theirs in
 **Settings**, under **Connected applications**, and ends one there. A password reset from an email
-link ends all of them, and so does deleting the account. While an account is disabled, none works;
-enabled again, those that have not ended in the meantime do.
+link ends all of them, and so does disabling or deleting the account. An account that is enabled
+again gets none of them back: the person connects their agent anew.
 
 Some people cannot allow a connection:
 
