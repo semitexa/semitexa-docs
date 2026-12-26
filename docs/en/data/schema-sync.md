@@ -25,10 +25,9 @@ Running `bin/semitexa orm:sync` computes the diff between code and database. Saf
 
 ### On SQLite
 
-SQLite keeps no comments, so nothing there can be marked for a later drop. A column, a table or a foreign key that the code no longer has stays in the database, with its data, with `--allow-destructive` or without, and `orm:sync` and `orm:status` name it on every run. So an app can go back to the version before a new column, and forward again.
+SQLite keeps no comments, so nothing there can be marked for a later drop. A column, a table or a foreign key that the code no longer has stays in the database, with its data, with `--allow-destructive` or without, and `orm:sync` and `orm:status` name it on every run. What stays is still in force: a left foreign key with `ON DELETE CASCADE` deletes the rows that refer to a deleted one, and a unique index on a left column goes on until a run with `--allow-destructive` drops it, so the code that does not know the column, and gives each row its default there, can have a second row refused. With that in mind an app can go back to the version before a new column, and forward again.
 
 - A left column that has to be given (`NOT NULL` without a default) may be empty from then on; otherwise the code that does not know it could not add a row. When the code has the column back, it has to be given again, and the sync is refused while a row has no value for it. This needs SQLite 3.53, which the framework's image has; on an older one the sync is refused.
-- What stays is still in force. A foreign key does what its `ON DELETE` says, also to rows the present code knows nothing of. A unique index on a left column goes on until a run with `--allow-destructive` drops it: the code that does not know the column gives each row its default there, so a second row can be refused.
 - Another type, another default or another primary key, one that lost a column included, is refused, and nothing else in that run is applied: the table would have to be recreated, which `orm:sync` does not do. A narrower type is refused so only with `--allow-destructive`; without it that change is skipped with a warning, and the rest of the run is applied.
 
 ## Why this matters

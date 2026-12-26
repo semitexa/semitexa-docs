@@ -128,7 +128,7 @@ A package that keeps connections of its own binds `LlmConnectionSourceInterface`
 
 ### A provider of your own
 
-One class adds a provider, in the project (`App\...`) or in a package (`Semitexa\...`; the framework looks for classes in these two namespaces only). The attribute gives it a name and makes it a container service. The name then works wherever `gemini` does: `LLM_BACKEND=acme`, `LLM_ROUTE_CHAT=acme:large,gemini`, `$resolver->provider('acme')`.
+One class adds a provider, in the project (`App\...`) or in a package (`Semitexa\...`; the framework looks for classes in these two namespaces only). The attribute gives it a name and makes it a container service. The name then works wherever `gemini` does: `LLM_BACKEND=acme`, `LLM_ROUTE_CHAT=acme:large,gemini`, `$resolver->provider('acme')`. Before you put back a release without the provider, take the name out of these settings and put another connection into use: code that does not know the name asks the next one on a route, and answers nobody through a connection of that kind.
 
 ```php
 #[AsLlmProvider('acme')]
