@@ -23,6 +23,13 @@ Semitexa derives the schema change plan by comparing resource attribute definiti
 
 Running `bin/semitexa orm:sync` computes the diff between code and database. Safe operations execute immediately. Destructive operations such as `DROP COLUMN` are separated in the plan and require `--allow-destructive` to execute. A missing column triggers a two-phase flow: the first sync marks it deprecated, and a subsequent sync with the explicit flag performs the drop. Every executed sync writes an audit file as both `.json` and `.sql` to `var/migrations/history/`.
 
+### On MySQL
+
+A column or a table that the code no longer has is marked with a comment and stays where it is, with its values, until a later run with `--allow-destructive` drops it. A foreign key goes before the column it stands on.
+
+- A marked column that has to be given (`NOT NULL` without a default) may be empty from then on; otherwise the code that does not know it could not add a row. The rest of its definition stays as it is. Only a column of the primary key still has to be given. MySQL rebuilds the table for this, and whether the table can be written meanwhile depends on the table and on the server.
+- A row that is added without such a column is `NULL` there, and a version whose class demands a value fails when it reads that row: the one that still runs beside the new one, or the one you go back to. Give such rows a value before you go back. In MySQL's strict mode, which is its default, the `orm:sync` of that version stops while a row has none; it names the column and says how many rows lack it. Or let the property be null one release before you remove it.
+
 ### On SQLite
 
 SQLite keeps no comments, so nothing there can be marked for a later drop. A column, a table or a foreign key that the code no longer has stays in the database, with its data, with `--allow-destructive` or without, and `orm:sync` and `orm:status` name it on every run. What stays is still in force: a left foreign key with `ON DELETE CASCADE` deletes the rows that refer to a deleted one, and a unique index on a left column goes on until a run with `--allow-destructive` drops it, so the code that does not know the column, and gives each row its default there, can have a second row refused. With that in mind an app can go back to the version before a new column, and forward again.

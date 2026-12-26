@@ -139,7 +139,7 @@ A site with a connection of its own is served by that alone. When its key is ref
 
 #### A model for each task
 
-A connection with two models or more can give a task a model of its own: a strong one for the chat, a cheap one for the texts for search engines. The window lists the tasks; one that was given nothing is served as before, by the model of `LLM_ROUTE_<NAME>` where `.env` has it (the window then says so), else by the main one. Only the models of that connection can be chosen, so each was tried before it was stored. The choice is in use within two seconds. It takes the place of the whole `LLM_ROUTE_<NAME>`, the reserves named there included; behind it stand those of `LLM_FALLBACK`, as they do behind the main model, for the chat too.
+A connection with two models or more can give a task a model of its own: a strong one for the chat, a cheap one for the texts for search engines. The window lists the tasks; one that was given nothing is served as before, by the model of `LLM_ROUTE_<NAME>` where `.env` has it (the window then says so), else by the main one. Only the models of that connection can be chosen, so each was tried before it was stored. The choice is in use within two seconds. It takes the place of the whole `LLM_ROUTE_<NAME>`, the reserves named there included; behind it stand those of `LLM_FALLBACK`, as they do behind the main model, for the chat too. An `LlmRouteOverrideInterface` of the application comes before all of it: while it names a model for the task, the window says that the choice made there is not used.
 
 A task is a route that a class says it asks by:
 
