@@ -162,7 +162,7 @@ Every field value is a string. The six kinds:
 | `DATE` | `ContentField::date()` | native date picker | `YYYY-MM-DD`, or `''` when cleared |
 | `BLOCKS` | `ContentField::blocks()` | a page of text and image blocks | one string the CMS owns; do not parse it |
 
-Each factory takes `(name, label, value = '', required = false, hint = '')`; the third parameter is named `assetId` on `image()` and `date` on `date()`. An unknown kind renders as a textarea. A date range is two `DATE` fields. Relations and lists of other records are not supported.
+Each factory takes `(name, label, value = '', required = false, hint = '')`; the third parameter is named `assetId` on `image()` and `date` on `date()`. The name is also the name of its input in the editor's form, so do not call a field `ref`, `csrf_token` or `seo`: the form keeps these for itself, and what is written there is not saved. Names that begin with an underscore are reserved too. An unknown kind renders as a textarea. A date range is two `DATE` fields. Relations and lists of other records are not supported.
 
 What the save route does before it calls `save()`:
 
@@ -171,6 +171,7 @@ What the save route does before it calls `save()`:
 - `HTML` fields, and the text inside every `BLOCKS` text block, go through an allowlist: `div`, `p`, `br`, `blockquote`, `h1`, `pre[language]`, `ul`, `ol`, `li`, `strong`, `em`, `del`, `a[href]`, `figure`, `figcaption`, `img[src alt width height]`. No `class`, `style`, `id` or `on*`. The tags `span`, `font`, `b`, `i`, `u`, `small`, `h2`–`h6`, `section`, `article`, `header`, `footer` and `main` are taken off and their text kept; any other element (a `script`, a `style`, an `iframe`) goes with its content. Links may use `http`, `https`, `mailto`, `tel` or a relative address. An image must point at `/os/app/cms/media/<assetId>` or at this tenant's media public prefix; any other image is dropped and the author is told.
 - A rich value over 200 000 bytes is refused whole.
 - `LINE` and `TEXT` are **not** sanitised. Escape them when you print them; Twig's default escaping does.
+- A field that was saved from elsewhere since this page was opened is not written over: the save is refused, the author sees what the record holds now, and may replace it with their own. The comparison is of what `load()` returns with what it returned when the page was made, so return there what you have stored. The comparison is made before the write, so of two saves that overlap the later one stays. A page that was opened before the update that brought the comparison sends nothing to compare, and its save is written as before.
 - An `\InvalidArgumentException` from `save()` is shown to the author as the error, so write it for them. Any other exception shows a generic failure.
 - When `ContentDraft::$publicUrl` is set, the editor shows a link to the live page.
 
