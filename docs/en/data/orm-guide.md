@@ -379,6 +379,11 @@ final class OrderStore
   two-phase (deprecation comment first). On SQLite it drops no column,
   table or foreign key at all: what the code no longer has stays in the
   database and is named on every run ([Schema Sync](schema-sync.md)).
+- **A column that had to be given may be empty once `orm:sync` finds it
+  gone from the class.** The rows added since have no value there, and
+  the version before, whose class demands one, fails when it reads them.
+  Let the property be null one release before you remove it, or give
+  those rows a value before you go back.
 - `findAll()` and `findBy()` called without a limit return at most 1000
   rows (`DomainRepository::DEFAULT_LIMIT`). When that bound may have cut
   the result, they only log a warning; the caller gets no signal. Pass
