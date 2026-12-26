@@ -23,6 +23,13 @@ Semitexa derives the schema change plan by comparing resource attribute definiti
 
 Running `bin/semitexa orm:sync` computes the diff between code and database. Safe operations execute immediately. Destructive operations such as `DROP COLUMN` are separated in the plan and require `--allow-destructive` to execute. A missing column triggers a two-phase flow: the first sync marks it deprecated, and a subsequent sync with the explicit flag performs the drop. Every executed sync writes an audit file as both `.json` and `.sql` to `var/migrations/history/`.
 
+### On SQLite
+
+SQLite keeps no comments, so nothing there can be marked for a later drop. A column, a table or a foreign key that the code no longer has stays in the database, with its data, with `--allow-destructive` or without, and `orm:sync` and `orm:status` name it on every run. So an app can go back to the version before a new column, and forward again.
+
+- A left column that has to be given (`NOT NULL` without a default) may be empty from then on; otherwise the code that does not know it could not add a row. When the code has the column back, it has to be given again, and the sync is refused while a row has no value for it. This needs SQLite 3.53, which the framework's image has; on an older one the sync is refused.
+- Another type, another default or another primary key, one that lost a column included, is refused, and nothing else in that run is applied: the table would have to be recreated, which `orm:sync` does not do.
+
 ## Why this matters
 
 Teams waste time writing empty or obvious migrations that mirror what the code already says. Blocking destructive drops by default prevents accidental data loss, and the structured audit output gives ops a reviewable record of exactly what SQL ran and when.

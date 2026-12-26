@@ -46,6 +46,7 @@ try {
 - Changing one character makes `decrypt()` throw: a token is authenticated as well as encrypted.
 - It encrypts strings. Encode anything else first, as above.
 - A token is tied to what it was made for only when you say so: pass a context to both sides, `encrypt($value, 'link:invite')` and `decrypt($token, 'link:invite')`, and a token made under one context throws under any other (no context included). Without one, any code that decrypts without a context reads it.
+- The text does not stand in the trace of an exception thrown on the way: `encrypt()` marks it `#[\SensitiveParameter]`, and the HTTP client does the same with the headers and the body of a request. Mark the parameters of your own functions that are given a secret; PHP keeps the arguments of every call in a trace unless told otherwise.
 
 It uses libsodium's secretbox (XSalsa20-Poly1305), which needs the `sodium` extension; the Semitexa image has it.
 

@@ -376,7 +376,9 @@ final class OrderStore
   refs — raw SQL bypasses column validation, not tenancy (the tenant
   gate applies regardless).
 - `orm:sync` never drops without `--allow-destructive`, and drops are
-  two-phase (deprecation comment first).
+  two-phase (deprecation comment first). On SQLite it drops no column,
+  table or foreign key at all: what the code no longer has stays in the
+  database and is named on every run ([Schema Sync](schema-sync.md)).
 - `findAll()` and `findBy()` called without a limit return at most 1000
   rows (`DomainRepository::DEFAULT_LIMIT`). When that bound may have cut
   the result, they only log a warning; the caller gets no signal. Pass
