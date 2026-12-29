@@ -73,7 +73,9 @@ chosen value can be cleared.
 
 `datetime-local` carries no zone. A `datetime` field reads what is typed as UTC, which is the
 framework's invariant, and says "In UTC." under the control. The grid shows the stored moment
-formatted for the visitor's locale, also in UTC, with the zone named. A zoneless stored value
+in the language of the page, also in UTC, with the zone named. It writes it as the visitor's
+browser does where the browser speaks that language too: `31 May 2026` for `en-GB` on a page in
+English. The calendar is always the Gregorian one. A zoneless stored value
 (`2026-05-31 06:39`) is read as UTC rather than as the browser's local time.
 
 ## Rendering a form from fields

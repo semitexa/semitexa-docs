@@ -21,7 +21,11 @@ Semitexa derives the schema change plan by comparing resource attribute definiti
 
 ## How it works
 
-Running `bin/semitexa orm:sync` computes the diff between code and database. Safe operations execute immediately. Destructive operations such as `DROP COLUMN` are separated in the plan and require `--allow-destructive` to execute. A missing column triggers a two-phase flow: the first sync marks it deprecated, and a subsequent sync with the explicit flag performs the drop. Every executed sync writes an audit file as both `.json` and `.sql` to `var/migrations/history/`.
+Running `bin/semitexa orm:sync` computes the diff between code and database. Safe operations execute immediately. Destructive operations such as `DROP COLUMN` are separated in the plan and require `--allow-destructive` to execute. A missing column triggers a two-phase flow: the first sync marks it deprecated, and a subsequent sync with the explicit flag performs the drop. Every executed sync writes an audit file as both `.json` and `.sql` to `var/migrations/history/`. Where these cannot be written (a project mounted read-only, a full disk), the sync still runs, and the statements it ran are in the command's error output. A plan that stops half-way on MySQL keeps the history of what was already done.
+
+### Two models of one table
+
+Several models may share a table. Declare a column they share the same way in each: its type, whether it may be null, its default and the primary key. Where two differ, the schema has the column as the first model by class name says, and `orm:sync` and `orm:status` name both models and what differs.
 
 ### On MySQL
 
