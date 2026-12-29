@@ -42,7 +42,7 @@ The factory reads the model's column metadata, so it needs no definition per mod
 1. `state()` — an array, or a closure that gets the row index; a later `state()` wins over an earlier one;
 2. `sequence()`;
 3. the column's declared `default`;
-4. `null` for a nullable column — unless `filled()`;
+4. `null` for a nullable column, unless `filled()` is used or the property itself does not take null;
 5. a generated value that fits the column: its PHP type (an enum case, a `DateTimeImmutable`, a bool) or else its database type, length, precision and scale. An email-named property gets `user<n>@example.test`, and the row number keeps strings apart, so a run of rows does not trip a unique index.
 
 A `uuid` key is left empty and filled by the write; an `auto` key is left to the database and comes back filled; a `manual` key is generated. A soft-delete column stays null and a `#[Version]` column starts at 0 unless a state sets them. A tenant-scoped model needs `forTenant()` before `create()`.

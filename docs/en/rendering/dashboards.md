@@ -57,6 +57,7 @@ final class OpenOrders implements UiDashboardWidgetInterface
 ## Who sees what
 
 - **Permission.** `permission:` on the attribute shows the widget only to a visitor who holds it. A widget the visitor may not see is never resolved and never computed. A widget can also state its own permission (`UiWidgetPermissionInterface`); the CRUD widgets below take their screen's read permission this way.
+- **Not for this visitor.** A widget that implements `UiWidgetForVisitorInterface` is asked at every draw, after its permission: `isForVisitor(): bool`. It is a service, so it can inject what it needs to answer. One that says no is left out like one without its permission: no card, nothing computed. One that throws there is left out too, and the error is logged.
 - **Order and width.** Widgets are ordered by `order`. `wide: true` spans two columns where the dashboard is wide enough.
 - **Failure.** A widget that throws is shown as unavailable, and the error is logged. The rest of the page renders.
 - **Freshness.** The dashboard is never cached: it is computed per visitor and per moment.
@@ -111,6 +112,6 @@ final class ProductCount extends RecordCountWidget
 - **`RecordCountWidget`** shows how many records the screen holds. Its sparkline counts records created per day: `countByDay()` on the model's created column, one query. Its delta compares this week with last. Override `narrow()` to count only some records, or `days()` for the window.
 - **`RecentRecordsWidget`** lists the records changed last (by the updated column, else created). Each item links to the record's view dialog.
 
-Both read through the screen's `query()` and the request's tenant, are shown only to who may read the screen, link to it, and watch its model, so they are live.
+Both read through the screen's `query()` and the request's tenant, are shown only to who may read the screen, link to it, and watch its model, so they are live. A screen that belongs to an application (its path is under the application's, or [`#[PartOfApp]`](../reference/attributes-core.md#partofapp) names it) shows its widgets only where the site has that application on for this visitor.
 
 The Playground overview (`/playground`) is a dashboard: articles for everyone, and products behind `catalog.read`.

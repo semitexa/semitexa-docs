@@ -57,9 +57,9 @@ A form several people edit at the same time is a different component, `platform.
 | `title` | string | `null` | Rendered as `<h2 ui-text="title">` when set. |
 | `description` | string | `null` | Muted paragraph beneath the title. |
 | `showStatus` | bool | `true` | Renders the `data-ui-patch-target="form-status"` target. |
-| `statusInitialMessage` | string | `'No fields validated yet.'` | Text shown before any field has validated. |
+| `statusInitialMessage` | string | `null` | Text shown before any field has validated. Not given: "No fields validated yet.", in [the language of the page](#the-language-of-a-form). |
 | `showSubmit` | bool | `false` | Renders the submit button. It submits through the [submit pipeline](#form-submit-pipeline-authoritative-final-validation); without `fields` or a `submitAction` the answer is `Form has no fields.` |
-| `submitText` | string | `'Submit'` | Button label. |
+| `submitText` | string | `null` | Button label. Not given: "Submit", in the language of the page. |
 | `submitTone` | string | `'brand'` | The button's tone; `'danger'` for a form that deletes. |
 | `ariaLabel` | string | `null` | Accessible name when the visual title is absent. |
 | `main` | bool | `false` | The form that [the place it stands in](components.md#a-place-that-a-grid-or-a-form-fills) is about, beside other content: its status and its buttons stay at the edges. |
@@ -108,7 +108,7 @@ After every successful dispatch response, the transport bridge calls `updateForm
 - `window.SemitexaUi.forms.snapshot(formInstance?)` — returns `{formInstance, fields, summary}` for one form, or a map keyed by form instance when called without an argument. `null` for an unknown id.
 - `window.SemitexaUi.forms.reset(formInstance?)` — drops one form's aggregate, or all of them.
 
-**Aggregation status messages** (verbatim contract, pinned by tests):
+**Aggregation status messages** (on a page in English; pinned by tests):
 
 | Aggregate state | Message |
 |---|---|
@@ -129,6 +129,14 @@ After every successful dispatch response, the transport bridge calls `updateForm
 - No new `UiResponsePatch` op. Aggregation reuses `setText` + `setAttribute`.
 - No `disabled` attribute mutation — `disabled` remains off the patch allow-list on purpose.
 - No persistent server-side form snapshot. State is per-page-load, per-tab. A reload resets the aggregate; broadcasting (e.g. via SSE) is future work.
+
+### The language of a form
+
+What a form says by itself follows the language of its page: the checks of a field, the submit button, the status line, the refusal of an old token, and the notices of a page that stopped updating. English and Ukrainian come with the package.
+
+- For another language, add the keys `platform-ui.check.*`, `platform-ui.form.*` and `platform-ui.page.*` to a [translation file](../runtime/localization.md#translation-files) of one of your modules (`de.json`); the package's `en.json` lists them, there without `platform-ui.`. A key you leave out is said in the fallback language, and in English when that has none either.
+- To change an English or a Ukrainian text of the package, use a [tenant override](../runtime/localization.md#per-tenant-overrides): a module's file does not replace it.
+- A text you give (`submitText`, `statusInitialMessage`, `validMessage`, a rule's own message) is said as it is. Translate it where you give it.
 
 ## Control kinds (`platform.field` `control:`)
 

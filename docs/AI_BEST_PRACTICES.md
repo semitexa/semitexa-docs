@@ -2873,7 +2873,8 @@ forbid it; it asks the change to say so. An **added** line carrying
 // verify:accept-test-change <reason of at least 20 characters>
 ```
 
-in the same test file (for a deleted file, in any file of the change) turns
+in the same test file (for a deleted file, in any file of the change that is
+pushed with it) turns
 the findings into accepted ones, and the reason sits in the diff where a
 reviewer reads it. A marker the compared commit already has accepts nothing
 new. Run `bin/semitexa lint:test-integrity` on its own to check every
@@ -2905,6 +2906,14 @@ test that one side deleted is asked of that side's own commit; the merge
 answers for a test it leaves out although git's own merge of the two would have
 kept it. Where git cannot make that merge (before 2.36, or with more than two
 parents), the merge answers for every test gone since its first parent.
+
+The push is asked for the reason as well. When its commits take away a test
+file that had checks, and none of the lines they add carries the marker, it is
+refused, and the refusal names the files. A reason left in an uncommitted file,
+or in another repository, is not one the reviewer sees. Nothing is asked for a
+file that is renamed to another `*Test.php` or brought back in the same push,
+that was never pushed, or that had no checks. A method taken out of a file that
+stays is not asked about here: the guard finds it in the run before the push.
 
 For a branch review, `ai:verify --git-ref=origin/master` compares every
 repository of the project with that ref (in the workspace: every package,

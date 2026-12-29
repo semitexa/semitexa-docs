@@ -263,7 +263,7 @@ Calling `setLocale()` changes the locale for the rest of the current request onl
 
 - **Async handlers** (run in-process after the response) receive the request's locale: the store registers its keys with `CarriedContext`.
 - **A coroutine you start yourself** begins with no context. Capture with `CarriedContext::capture()` before and run inside `CarriedContext::runWith()`, or set the locale again.
-- **Queued jobs and CLI commands** run outside a request coroutine and use a static fallback. Nothing resolves a locale there and nothing carries the sender's: it is `LOCALE_DEFAULT`, fallback `LOCALE_FALLBACK`. Put the locale in the job payload and set it at the start of the job. The queue worker resets it to `LOCALE_DEFAULT` after every job, so one job's locale never leaks into the next.
+- **Queued jobs and CLI commands** run outside a request coroutine and use a static fallback. Nothing resolves a locale there and nothing carries the sender's: it is `LOCALE_DEFAULT`, fallback `LOCALE_FALLBACK`. Put the locale in the job payload and set it at the start of the job. The queue worker resets it to `LOCALE_DEFAULT` after every job, so one job's locale never leaks into the next. One thing does follow the page: what a `Queued` payload handler hands back is drawn in the language of the page that queued it, its links and later clicks included. The handler itself still runs in `LOCALE_DEFAULT`, so a text it translates in its own code is in that language.
 - **Mail** renders in `MailEnvelope::$locale` when set (matched to the supported list, `uk_UA` → `uk`), and restores the sender's locale afterwards. Without it, the sender's locale is used, which in a queued job is `LOCALE_DEFAULT`.
 
 ## Configuration
@@ -283,7 +283,7 @@ Values are read once per worker; restart after changing them. A tenant's pack (p
 
 ## Watch out for
 
-- **App modules cannot override a package's bare key.** Package catalogs load first and the first bare key wins. Use your own key prefix, or a tenant override.
+- **A module of the app can replace a package's bare key, not its prefixed one.** The app's files load first and the first bare key wins, so `blocks.align` of the app is said where the package's own is looked up bare. A package that looks its words up with its prefix (`platform-ui.form.submit`) keeps them: use a tenant override there.
 - **Nested JSON objects vanish.** Only plural maps are kept; a grouping object, a number or a boolean is dropped without a message.
 - **`{count}` is not a placeholder.** Only `{{count}}` and `:count` are replaced.
 - **Catalog edits need a worker restart.** So do `LOCALE_*` changes.
@@ -293,5 +293,5 @@ Values are read once per worker; restart after changing them. A tenant's pack (p
 - **`locale_url()` replaces a prefix that is already there.** `locale_url('/uk/a', 'de')` is `/de/a`. A first segment that is not a supported locale (`/ukraine/a`) is kept.
 - **Supported codes must be spelled as the header resolver normalizes them.** It compares `pt-BR`, so `LOCALE_SUPPORTED=pt-br` never matches a full tag. Only the primary subtag fallback can, and only when `pt` is in the list too.
 - **`Accept-Language: uk;q=0` never selects `uk`.** A zero quality excludes the language; a weight that is not a number (`q=x`) counts as `1`.
-- **Queued jobs translate in `LOCALE_DEFAULT`, not in the sender's locale.** Carry the locale in the payload.
+- **Queued jobs translate in `LOCALE_DEFAULT`, not in the sender's locale.** Carry the locale in the payload. Only the drawing of a `Queued` payload handler's result follows the page.
 - **Unknown languages get English plural rules.** French, Czech, Arabic and others fall back to `one` / `other`.

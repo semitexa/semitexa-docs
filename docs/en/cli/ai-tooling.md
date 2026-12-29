@@ -328,6 +328,18 @@ A passing test does not see the page. When a template or a stylesheet changes, `
 - a package's file opens that package's pages;
 - a file with no pages of its own, such as the theme or a layout, opens the project's pages.
 
+**A page that needs a record**, such as an article at `/news/{slug}` or an editor opened with `?ref=…`, is opened only at an address you name, since only the project knows which records it has. Name it in the project's `composer.json`:
+
+```json
+"extra": {"semitexa": {"verify": {"pages": ["/news/first", "/os/app/cms?ref=pages:home"]}}}
+```
+
+- A named address is opened when the change chooses its route, like any page of that route. Up to 8 of them are opened in a run, besides the 8 below.
+- Name a record that every database of the project has. An address that no page answers at, that answers 404 or leads to another page, leaves the run incomplete until you put it right. So does one that is not a plain path of the site: `{}`, `#`, a space and `..` are refused.
+- A page behind a sign-in is opened when `CMS_E2E_EMAIL` and `CMS_E2E_PASSWORD` hold an account of the site. Without them the run says that nobody saw it, and passes.
+- `composer.json` is committed: put no token or other secret into an address.
+- A page that renders the changed template, needs a record and has no address named is said not to have been opened. That does not stop the run.
+
 For a template, the module is what chooses the page, not proof that the page renders that template. For a stylesheet, a page counts only when it loads the stylesheet in both modes. Make sure a page that shows your template is in the list.
 
 The shortest paths come first, and at most **8** pages are opened. Pages past the cap are not checked. `bin/semitexa ai:verify --files=… --list-pages` prints the list. Open the rest yourself when the change reaches further.
