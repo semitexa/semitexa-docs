@@ -71,6 +71,9 @@ A change counts from the next request; nothing is remembered between requests.
 A route belongs to the application whose `entry` it is or starts under (an `entry` of `/` is that one route only). Say it with `#[PartOfApp]` on every part that does not:
 
 ```php
+use App\Modules\Notes\Application\Service\NotesApp;
+use Semitexa\Authorization\Attribute\AsProtectedPayload;
+use Semitexa\Core\Http\Response\ResourceResponse;
 use Semitexa\Core\Tool\PartOfApp;
 
 #[PartOfApp(NotesApp::class)]                 // the class that carries #[AsApp]
