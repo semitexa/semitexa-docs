@@ -122,7 +122,11 @@ The address is what stands before `/chat/completions`. The key may stay empty wh
 
 ### A provider connected in the OS
 
-With `semitexa/os` installed, a key does not have to stand in `.env`. The server's owner opens the window **AI providers** and adds a connection: the provider (Gemini, Claude, an Ollama server or a service with the chat API of OpenAI), its address when that is not the provider's own, the models, one a line (the first is the main one), and the key, when the provider takes one.
+With `semitexa/os` installed, a key does not have to stand in `.env`. The server's owner opens the window **AI providers** and adds a connection: the provider (Gemini, Claude, an Ollama server or a service with the chat API of OpenAI), its address when that is not the provider's own, the key, when the provider takes one, and the models.
+
+The models are chosen from the provider's own list, which the window asks for once the key is entered, or the address where no key is needed: mark one or several, and say which is the main one. The names can be typed too, one a line with the main one first, since not every service gives a list. Where none comes, the window says why. A key that was typed for one provider or address is not sent to another by itself: after a change of either, press **Ask for the models**.
+
+A provider that works from `.env` has a row of its own there, "From the server's settings", with its models and whether it is used. Its key is not shown. Where the provider can be connected here, **Replace with my own** opens the form of a new connection to it.
 
 What answers is decided at every call:
 
@@ -215,6 +219,7 @@ final class AcmeProvider implements LlmProviderInterface, SupportsConnectionsInt
 - **Without `SupportsConnectionsInterface`** it works from `.env` alone. With it, the window **AI providers** offers it as the others. The trait `UsesConnection` puts the address and the first model of a connection into `$baseUrl` and `$model`.
 - **Send the key as `$this->keyOr($this->apiKey)`:** the connection's when there is one, so that the key of `.env` never goes to an address a connection names. `ProviderHttp` sends the request; a provider quotes keys in its errors, so return `ProviderHttp::errorWithoutKey($response, $key)` from `complete()`.
 - **`refusal()` has to be free and quick:** it is also asked before a turn of the chat. A provider that can tell only by asking the model something implements `TriesModelsInterface` too; its `trial($model)` is called once for each model before a connection is stored.
+- **It can offer its models.** With `ListsModelsInterface`, `models()` returns an `LlmModelList` of the models it has for the key, or the kind of failure, and the window shows them to choose from. `ProviderHttp::models()` reads such a list from JSON. Without the interface the names are typed.
 - **More it can do, it says itself.** `withModel(string $model): static` lets a route and a decider name one of its models (ask the trait's `mayAsk($model)` there: through a connection only the models it lists are asked), `withoutRetries(): static` lets it hand over to a reserve at the first failure, and `SupportsToolCallingInterface` says that it takes tools.
 - **A name is a lower-case letter, then lower-case letters, digits and `_`, 32 at most.** When two classes claim one name, neither is asked: a call to it fails and names them. The same goes for a class whose `type()` gives another name than the attribute. `bin/semitexa system:doctor` (`llm.providers`) says both, and also names a class that does not load, which is otherwise just not there.
 

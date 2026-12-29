@@ -240,6 +240,11 @@ On a site where it is off, `/mcp` answers 404 to everyone.
 | an access token | a person, in **Settings** of Semitexa OS | that person, on their site |
 | a connected application | a person, who [signs in and allows it](#let-a-person-connect-their-own-agent) | that person, on their site |
 
+A project can let in fewer of them: bind an `McpCallerResolverInterface` of its own, which gets the
+checked credential and answers `null` to refuse it with 403. It cannot let in anybody who does not
+hold the `mcp` scope. For those it lets in, it makes the `McpCaller` itself, with the tenant and the
+account of the credential. Leave out neither: a caller without both is the operator, who sees every tool.
+
 A session never grants access, and a client must not send a session cookie: a signed-in session is
 resolved before the Bearer token, and the route then refuses it with 401 even when the Bearer token
 is valid. A machine credential is sent as `Authorization: Bearer <id>:<secret>`:
