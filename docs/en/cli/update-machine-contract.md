@@ -104,6 +104,10 @@ has a reverse).
 - `failed_stage`: the stage that failed, or `null`.
 - `stages`: one recap per stage, in order.
 
+When there are any, the stage of the schema sync also carries `refused_operations`: under `--dry-run`,
+the changes the run would make and this database cannot, as on SQLite in a table that exists. The stage then fails and the outcome is
+`failed`, because the real run would stop at the same place.
+
 When the updater upgrades itself mid-run, a fresh process finishes the run.
 That process's `stages` start with the recaps of the run before it, so the
 envelope tells the whole story.

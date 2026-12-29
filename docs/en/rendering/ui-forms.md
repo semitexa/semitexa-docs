@@ -472,6 +472,7 @@ The registry MUST resolve through a fixed `match` — NEVER `new $name(...)` or 
 | Validation | `submitAction` | Result |
 |---|---|---|
 | valid | absent | existing accepted summary (`"Form is valid. Submit accepted."`); no `debug.action` key |
+| valid | registered name of an action whose `#[PartOfApp]` application is not open to the visitor | action **not invoked**; `form-status` says so, `ui-state` ← `invalid`; `debug.action` ← `{name, invoked: false, reason: 'action_forbidden', detail: 'app_closed', message}`; see [App Access per Site](../platform/app-access.md#make-your-own-application-follow-it) |
 | valid | registered name | action invoked; `form-status` ← action message; `ui-state` ← `valid` if accepted, `invalid` if rejected; `debug.action` carries `{name, accepted, message}` |
 | invalid | absent | existing invalid summary |
 | invalid | registered name | action **not invoked**; existing invalid summary; `debug.action` ← `{name, invoked: false, reason: 'validation_invalid'}` |

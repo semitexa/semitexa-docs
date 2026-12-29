@@ -209,6 +209,7 @@ reaches every admin, because those act on the console and the session, not on on
 content; mapped, it reaches only the tenants it is mapped to. Any other package, such as a
 project's own `packages/acme-admin` or `vendor/acme/admin`, counts as project code: unmapped, it is
 the operator's only. The rule is core's `ToolTenantScope`, and the MCP endpoint below applies it too.
+A site's own word goes before it: an application can be [on, off or restricted on one site](../platform/app-access.md).
 
 A packaged tool or app that reads or acts across sites, such as the OS Terminal, Updates and
 Queues apps or `skins:generate`, says so with `operatorOnly: true`: it then stays out of every

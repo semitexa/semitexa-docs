@@ -255,7 +255,7 @@ public function afterSave(): string
 A layout lists every screen that names a `nav:` group with `crud_nav()`. Each screen goes into
 the group with that label, or into a new group after the others. Each item carries the
 screen's read permission, so the app shell lists it only for a visitor who may open it. A screen
-of an application that the site turned off, or keeps from this visitor, is not listed at all:
+of an application that the [site turned off, or keeps from this visitor](../platform/app-access.md), is not listed at all:
 
 ```twig
 {% set appNav = crud_nav([
