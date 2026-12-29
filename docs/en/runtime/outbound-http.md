@@ -57,11 +57,27 @@ $rates = $response->json();
 | `truncateOversized` | off | keep the first `maxResponseBytes` of a larger body and succeed — for a body you only log. A compressed body is inflated up to `maxResponseBytes` and cut there |
 | `decodeContent` | on | off returns an encoded body as sent, for a store that keeps an object's own `Content-Encoding` |
 | `followRedirects` | off | when on, at most 5 hops; a hop to another origin keeps only `Accept`, `Accept-Language` and `User-Agent` — never `Authorization`, cookies or API keys. Refused together with `pinnedResolve` |
-| `noProxy` | off | ignore `HTTP(S)_PROXY` from the environment |
-| `pinnedResolve` | none | `host:port:ip`: connect to the address you already checked |
+| `noProxy` | off | go directly, whatever [proxy](#through-a-proxy) the environment names |
+| `pinnedResolve` | none | `host:port:ip`: connect to the address you already checked; never through a proxy, which would look the name up by itself |
 | `httpOnly` | on | only `http://` and `https://` |
 | `retry` | `RetryPolicy::none()` | see below |
 | `onChunk` | none | a successful body goes to the callback (an error body stays on the response, and a stream that started is never retried) |
+
+## Through a proxy
+
+Where a proxy is the only way out, name it in the environment of the application. Calls go through it in the server and in the console alike:
+
+```dotenv
+HTTPS_PROXY=http://proxy.internal:3128
+http_proxy=http://proxy.internal:3128
+NO_PROXY=localhost,127.0.0.1,minio,ollama
+```
+
+- `HTTPS_PROXY` is for `https://` addresses and `http_proxy` for `http://` ones. `ALL_PROXY` is for both, where the other is not set. A name in lower case comes before the same one in capitals. `HTTP_PROXY` in capitals is not read: a web server may have made it of a visitor's `Proxy` header.
+- **Name in `NO_PROXY` every host inside your network that the application calls**, such as an S3 store or a local model, and this machine too. A name covers all below it. A network such as `10.0.0.0/8` covers addresses written in numbers, not names that lead there. `*` turns the proxy off.
+- Give the port: without one it is 1080.
+- A SOCKS proxy is named by `socks5h://`. With `socks5://` the console looks the name of the other side up by itself, which fails where only the proxy can do that.
+- Inside the server not every proxy that the console takes can be used: only one spoken to by `http://`, `socks5://` or `socks5h://`, at a name or an IPv4 address, with a user and a password or neither, 255 bytes at most together. With another one the call fails and says why; it never goes directly instead. The same goes for a call to an `http://` address with the `Host` header of another site.
 
 ## Retries
 
