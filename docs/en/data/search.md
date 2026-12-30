@@ -88,7 +88,7 @@ What each flag does:
 - **`weight`** — multiplies this field's relevance score. It never changes which rows the SQL returns.
 - **`column`** — the column name used in SQL, **and** the key read from each returned row. Both must agree (see [Watch out for](#watch-out-for)).
 
-`SearchFieldType` (`Exact`, `Prefix`, `Contains`, `Keyword`, `Enum`, `Date`, `Number`) does much less than its names suggest. It does **not** choose the match: only `matchStrategy` does. The type decides three things: range filters (`from`/`to`) are accepted only on `Date` and `Number`; a scalar filter on a `Number` must be numeric; and the type is listed in the planner prompt.
+`SearchFieldType` (`Exact`, `Prefix`, `Contains`, `Keyword`, `Enum`, `Date`, `Number`) does much less than its names suggest. It does **not** choose the match: only `matchStrategy` does. The type decides four things: range filters (`from`/`to`) are accepted only on `Date` and `Number`; a scalar filter on a `Number` must be numeric; on SQLite, whether a sort treats a column the model does not describe with `#[Column]` as text (see [Watch out for](#watch-out-for)); and the type is listed in the planner prompt.
 
 ### Registering it
 
