@@ -278,6 +278,42 @@ overwrites the first. When both can occur, query them apart:
 `whereNull($group)` for the one, `where($group, Operator::Equals, '')` for
 the other.
 
+### Text on MySQL and on SQLite
+
+`orm:sync` gives a MySQL table the collation `utf8mb4_unicode_ci`: to it
+`Музей` and `музей` are one word, `é` is `e`, `ґ` is `г`, and `ї` comes after
+`і`. SQLite compares bytes, and its own `LIKE` ignores the case of A to Z
+alone. For search and order the ORM gives SQLite the answers MySQL has.
+Everything else on SQLite compares bytes:
+
+| What you write | On MySQL | On SQLite |
+|---|---|---|
+| `whereLike()`, `whereNotLike()`, `whereAnyLike()`, for `deleteWhere()` too | by the collation | the same |
+| `orderBy()`, pages by number and by cursor, `distinctValues()`, and the groups that `countBy()`, `sumBy()` and `maxBy()` give with one and the same number | by the collation | the same; a text primary key by bytes |
+| `Operator::Equals`, `whereIn()`, `<`, `>`, `whereBetween()`, `min()` and `max()` of a text | by the collation | by bytes: `музей` does not find `Музей` |
+| `#[Index(unique: true)]` | refuses `код` beside `Код` | keeps both |
+| Groups and distinct values | one for all spellings | one for each spelling |
+| `LIKE` in raw SQL | by the collation | the case of A to Z alone; see below |
+| `ORDER BY name` in raw SQL | by the collation | by bytes; see below |
+
+- Where the case of a value must not matter, store it in one form, in lower
+  case for an email, and put the unique index on that. It is then the same on
+  every database.
+- Take a `LikePattern` for what a visitor typed. In a pattern written by hand a
+  backslash makes `%` and `_` literal on MySQL alone, and SQLite takes no
+  pattern longer than 10,000 characters.
+- In raw SQL ask the dialect what to search and sort a text column by:
+  `$dialect->textLike('name', ':word')` for a condition and
+  `'ORDER BY ' . $dialect->textOrder('name')`, where `$dialect` is
+  `DialectResolver::for($adapter)`. On MySQL that is `LIKE` and the column
+  itself, on SQLite a function of the ORM's connection.
+- Nothing of this is in the SQLite file: no collation, no index on a function.
+  The `sqlite3` shell and other programs open it and write to it.
+- On SQLite an order by text reads every row the query matches, since an index
+  holds the order of bytes. The first page of 5,000 rows took 30 ms, of 50,000
+  rows 230 ms. An order by a number, a date or the primary key uses its index,
+  and so does `Operator::Equals`.
+
 ### Tenancy is fail-closed
 
 `#[TenantScoped]` has one strategy: the rows of every tenant share the table and are filtered on the tenant column it names (`column`, a property or column the model declares). `strategy` takes `'same_storage'` (the default) or its other name `'column'`; anything else (`'separate_db'`, `'separate_schema'`, `'connection_switch'`) is refused when the model is read, because a database or schema per tenant is the connection's job (the pool switches on `TenantResolved`), not a model's. Those values used to be accepted and ignored.
