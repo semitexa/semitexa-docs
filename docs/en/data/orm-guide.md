@@ -292,16 +292,18 @@ table. `=`, groups and distinct values go with the keys.
 | What you write | On MySQL | On SQLite |
 |---|---|---|
 | `whereLike()`, `whereNotLike()`, `whereAnyLike()`, for `deleteWhere()` too | by the collation | the same |
-| `orderBy()`, pages by number and by cursor, `distinctValues()`, and the groups that `countBy()`, `sumBy()` and `maxBy()` give with one and the same number | by the collation | the same; a text primary key by bytes |
+| The order of `orderBy()`, of pages by number and by cursor, of the values from `distinctValues()`, and of the groups that `countBy()`, `sumBy()` and `maxBy()` give with one and the same number | by the collation | the same; a text primary key by bytes |
 | `Operator::Equals`, `whereIn()`, `<`, `>`, `whereBetween()`, `min()` and `max()` of a text | by the collation | by bytes: `музей` does not find `Музей` |
 | `#[Index(unique: true)]` | refuses `код` beside `Код` | keeps both |
-| Groups and distinct values | one for all spellings | one for each spelling |
+| Which rows make one group or one distinct value | all spellings together | each spelling apart |
 | `LIKE` in raw SQL | by the collation | the case of A to Z alone; see below |
 | `ORDER BY name` in raw SQL | by the collation | by bytes; see below |
 
-- Where the case of a value must not matter, store it in one form, in lower
-  case for an email, and put the unique index on that. It is then the same on
-  every database.
+- Where the case of a value must not matter, store it in lower case, as for an
+  email, and put the unique index on that. This settles the case alone: `rene`
+  and `rené`, `гава` and `ґава`, `a` and `a` with a space after it are still
+  one key on MySQL and two on SQLite. A key that must be the same on both is
+  made of a to z, digits and hyphens, as a slug is, or is a hash of the value.
 - Take a `LikePattern` for what a visitor typed. In a pattern written by hand a
   backslash makes `%` and `_` literal on MySQL alone, and SQLite takes no
   pattern longer than 10,000 characters.
@@ -314,8 +316,9 @@ table. `=`, groups and distinct values go with the keys.
   The `sqlite3` shell and other programs open it and write to it.
 - On SQLite an order by text reads every row the query matches, since an index
   holds the order of bytes. The first page of 5,000 rows took 30 ms, of 50,000
-  rows 230 ms. An order by a number, a date or the primary key uses its index,
-  and so does `Operator::Equals`.
+  rows 230 ms. An order by a number, a date or the primary key can use an index
+  on that column, and so can `Operator::Equals`; a column without an index is
+  read whole on either database.
 
 ### Tenancy is fail-closed
 
