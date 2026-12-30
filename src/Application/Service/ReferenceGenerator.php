@@ -237,12 +237,11 @@ final class ReferenceGenerator
     }
 
     /**
-     * Lower is better. A negative fixture (`Invalid*`, written to be refused)
-     * ranks below every valid declaration in any package — the page must
-     * never offer as the example a declaration built to fail. Among the rest:
-     * the preferred package first, then production code before tests, and of
-     * tests a fixture in a file of its own before one beside the test that
-     * needs it: that one is made for its test, and changes with it.
+     * Lower is better. The code of any package comes before a test of any other, so an example
+     * quoted from a test means that no package uses the attribute in its own code: the page says
+     * so. Of tests, a fixture in a file of its own comes before one beside the test that needs it
+     * (that one is made for its test, and changes with it), and last a negative one (`Invalid*`),
+     * a declaration written to be refused. Among equals the preferred package is first.
      */
     private function exampleRank(string $relative): int
     {
@@ -254,11 +253,14 @@ final class ReferenceGenerator
             }
         }
 
-        $inTests  = $this->isTest($relative) ? (str_ends_with($relative, 'Test.php') ? 2 : 1) : 0;
-        $negative = str_starts_with(basename($relative), 'Invalid') ? 1 : 0;
-        $packages = count(self::EXAMPLE_PACKAGES) + 1;
+        $kind = match (true) {
+            !$this->isTest($relative) => 0,
+            str_starts_with(basename($relative), 'Invalid') => 3,
+            str_ends_with($relative, 'Test.php') => 2,
+            default => 1,
+        };
 
-        return ($negative * $packages + $packageRank) * 3 + $inTests;
+        return $kind * (count(self::EXAMPLE_PACKAGES) + 1) + $packageRank;
     }
 
     private function isTest(string $relative): bool

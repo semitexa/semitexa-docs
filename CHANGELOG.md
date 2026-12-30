@@ -10,7 +10,7 @@ It begins with 2026.12.30.0435; what earlier releases changed is in their tags a
 ## Unreleased
 
 ### Changed
-- Where no package uses an attribute in its own code yet, its page in the attribute reference says that the example is from a test.
+- The attribute reference says when an example is from a test. It quotes one only where no package uses the attribute in its own code.
 
 ## 2026.12.30.0435 — 2026-12-30
 

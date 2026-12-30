@@ -38,6 +38,14 @@ final class ReferenceExampleRankTest extends TestCase
             'vendor/semitexa/orm/src/Foo.php',
             'vendor/semitexa/api/tests/Fixture/Foo.php',
         ];
+        yield 'production code beats a test of the preferred package' => [
+            'vendor/semitexa/orm/src/Foo.php',
+            'vendor/semitexa/demo/tests/Fixture/Foo.php',
+        ];
+        yield 'code is no negative fixture for its name' => [
+            'vendor/semitexa/orm/src/InvalidFooException.php',
+            'vendor/semitexa/demo/tests/Fixture/Foo.php',
+        ];
         yield 'the preferred package still wins among valid examples' => [
             'vendor/semitexa/demo/src/Foo.php',
             'vendor/semitexa/orm/src/Foo.php',
