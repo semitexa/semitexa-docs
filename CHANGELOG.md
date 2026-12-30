@@ -12,6 +12,7 @@ It begins with 2026.12.30.0435; what earlier releases changed is in their tags a
 ### Added
 - "ORM Working Guide" describes two traits for resource models: `Seedable` with `defaults()` (the rows a table starts with, and what each `orm:seed` does to them) and `HasCopyWith` (a changed copy of a readonly resource), and when to take each.
 - "ORM Working Guide" says how MySQL and SQLite read text: which queries answer alike on both, which compare bytes on SQLite, and what an order by text costs there.
+- "Search" says how a match and an order by text work on SQLite, which columns are sorted as text there, and how a search backend of your own gets both right.
 
 ### Changed
 - The attribute reference says when an example is from a test. It quotes one only where no package uses the attribute in its own code.
