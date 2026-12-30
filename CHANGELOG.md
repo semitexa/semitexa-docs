@@ -1,0 +1,19 @@
+# Changelog
+
+Changes to `semitexa/docs` that a consuming application can notice. Sections are
+`## <version> — <date>` (newest first); `## Unreleased` collects changes until the
+next release tag. This file is machine-read by `update:changelog` and the OS
+"What's new" surface — keep entries short and operator-facing.
+
+It begins with 2026.12.30.0435; what earlier releases changed is in their tags and pull requests.
+
+## 2026.12.30.0435 — 2026-12-30
+
+### Added
+- A new page, "App Access per Site" (`platform/app-access`): how to turn an application on, off or restricted on one site, how to grant it to an account or a group from the command line, what closes with it, and how to make your own application follow it with `#[PartOfApp]`.
+- "Outbound HTTP" has a part on proxies: which variables are read, what to name in `NO_PROXY`, and which proxies cannot be used inside the server.
+- "Providers & Backends" describes how models are chosen from the provider's own list, the row of a provider that works from `.env`, and how a provider of your own offers its models (`ListsModelsInterface`).
+- Shorter additions: how a changed foreign key is replaced ("Schema Sync, Not Migration Churn"), `refused_operations` in the answer of an update's dry run, how a project lets fewer callers into `/mcp`, and what a form says when its application is closed to the visitor.
+
+### Fixed
+- "Tenant Context Resolution" offered `header`, `path` and `query` as values of `TENANCY_STRATEGY`, which have no effect. It now says that the host decides, and shows how to take the tenant from a header, a path or a query with a provider of your own. **Check** your project if you followed the old page.
