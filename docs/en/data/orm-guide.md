@@ -126,16 +126,18 @@ final readonly class PlanResource
 empty. The seed looks for `defaults()`, not for the trait, and `new self(...)`
 works there too; `create()` names the argument that is missing or unknown.
 
-Each run puts the listed rows back as the code has them, on MySQL and SQLite
-alike:
+`orm:fresh --seed` and `preview:database` drop every table first, so the
+listed rows are all that is there afterwards. `orm:seed` works on the tables
+as they are and puts the listed rows back as the code has them, on MySQL and
+SQLite alike:
 
 - A row is found by its primary key, so give each one a fixed key. A row whose
   key is null is skipped, with no message.
 - A listed row that a person changed gets the values of the code again, in
   every column but `created_at`. One that was deleted, softly or for good,
   comes back.
-- Rows that are not in the list stay as they are, and so does a row you take
-  out of the list.
+- After `orm:seed`, rows that are not in the list are as they were, and so is
+  a row you took out of the list.
 - If another row already holds a listed row's values under an
   `#[Index(unique: true)]`, the seed stops with an error that names both, and
   writes nothing to that table.
