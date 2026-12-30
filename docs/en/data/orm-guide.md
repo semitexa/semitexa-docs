@@ -284,7 +284,10 @@ the other.
 `Музей` and `музей` are one word, `é` is `e`, `ґ` is `г`, and `ї` comes after
 `і`. SQLite compares bytes, and its own `LIKE` ignores the case of A to Z
 alone. For search and order the ORM gives SQLite the answers MySQL has.
-Everything else on SQLite compares bytes:
+Everything else on SQLite compares bytes, and stays so by decision: a unique
+key by letters needs a collation of its own in the file, and the `sqlite3`
+shell and other programs, which do not have it, could no longer write to that
+table. `=`, groups and distinct values go with the keys.
 
 | What you write | On MySQL | On SQLite |
 |---|---|---|
