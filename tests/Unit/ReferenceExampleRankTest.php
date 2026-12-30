@@ -30,6 +30,14 @@ final class ReferenceExampleRankTest extends TestCase
             'vendor/semitexa/orm/src/Foo.php',
             'vendor/semitexa/orm/tests/Fixture/Foo.php',
         ];
+        yield 'a fixture of its own beats one beside its test' => [
+            'vendor/semitexa/orm/tests/Fixture/Foo.php',
+            'vendor/semitexa/orm/tests/Attribute/FooTest.php',
+        ];
+        yield 'production code beats a test of a package that comes first' => [
+            'vendor/semitexa/orm/src/Foo.php',
+            'vendor/semitexa/api/tests/Fixture/Foo.php',
+        ];
         yield 'the preferred package still wins among valid examples' => [
             'vendor/semitexa/demo/src/Foo.php',
             'vendor/semitexa/orm/src/Foo.php',
@@ -45,5 +53,29 @@ final class ReferenceExampleRankTest extends TestCase
 
         self::assertTrue($isBetter->invoke($generator, $better, $worse));
         self::assertFalse($isBetter->invoke($generator, $worse, $better));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function examples(): iterable
+    {
+        yield 'a test' => ['vendor/semitexa/orm/tests/Fixture/Foo.php', '— from a test, `vendor/semitexa/orm/tests/Fixture/Foo.php`: no package uses it in its own code yet'];
+        yield 'a package' => ['vendor/semitexa/orm/src/Foo.php', '— `vendor/semitexa/orm/src/Foo.php`'];
+    }
+
+    /** A reader took a fixture for the way the framework itself uses the attribute. */
+    #[Test]
+    #[DataProvider('examples')]
+    public function the_page_says_where_its_example_is_from(string $file, string $says): void
+    {
+        $generator = new ReferenceGenerator();
+        $page = (new \ReflectionMethod($generator, 'attributePage'))->invoke(
+            $generator,
+            'semitexa/orm',
+            [['name' => 'Foo', 'fqcn' => 'Semitexa\Orm\Attribute\Foo']],
+            ['Foo' => ['file' => $file, 'snippet' => '#[Foo]']],
+        );
+
+        self::assertIsString($page);
+        self::assertStringEndsWith("```php\n#[Foo]\n```\n\n{$says}\n\n", $page);
     }
 }
