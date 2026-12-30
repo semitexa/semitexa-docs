@@ -7,6 +7,11 @@ next release tag. This file is machine-read by `update:changelog` and the OS
 
 It begins with 2026.12.30.0435; what earlier releases changed is in their tags and pull requests.
 
+## Unreleased
+
+### Changed
+- Where no package uses an attribute in its own code yet, its page in the attribute reference says that the example is from a test.
+
 ## 2026.12.30.0435 — 2026-12-30
 
 ### Added
