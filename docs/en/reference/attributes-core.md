@@ -29,12 +29,12 @@ Applies to: class. Repeatable.
 | `buttons` | `array` | no |
 
 ```php
-#[AppWindow('record', askUnsaved: false)]
-#[AppWindow('quick-add', buttons: ['save'])]
-final class WindowOrdersApp
+#[AppWindow(askUnsaved: false, buttons: ['save'])]
+#[AppWindow('groups', askUnsaved: false, buttons: ['save'])]
+final class AppsApp
 ```
 
-— from a test, `vendor/semitexa/core/tests/Unit/Tool/AppWindowTest.php`: no package uses it in its own code yet
+— `vendor/semitexa/os-apps/src/Application/Service/AppsApp.php`
 
 ## `#[AsApp]`
 

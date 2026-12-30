@@ -14,6 +14,9 @@ keywords:
   - transaction
   - fail-closed tenancy
   - aggregation
+  - seed data
+  - Seedable
+  - HasCopyWith
 ---
 
 # ORM Working Guide
@@ -76,6 +79,121 @@ final readonly class OrderResource
 
 `bin/semitexa orm:sync` creates/alters the table from this declaration
 (FKs, indexes, two-phase destructive ops behind `--allow-destructive`).
+
+### The rows a table starts with: `defaults()` and `Seedable`
+
+A static `defaults()` on the resource returns the rows its table should have:
+the plans on offer, the built-in roles. The `Seedable` trait adds `create()`,
+which builds such a row from named arguments:
+
+```php
+use Semitexa\Orm\Adapter\MySqlType;
+use Semitexa\Orm\Attribute\Column;
+use Semitexa\Orm\Attribute\FromTable;
+use Semitexa\Orm\Attribute\PrimaryKey;
+use Semitexa\Orm\Trait\Seedable;
+
+#[FromTable(name: 'plans')]
+final readonly class PlanResource
+{
+    use Seedable;
+
+    public function __construct(
+        #[PrimaryKey(strategy: 'manual')]             // the code gives the key, not the database
+        #[Column(type: MySqlType::Varchar, length: 36)]
+        public string $id,
+
+        #[Column(type: MySqlType::Varchar, length: 64)]
+        public string $name,
+
+        #[Column(type: MySqlType::Int)]
+        public int $seats = 1,
+    ) {}
+
+    /** @return list<self> */
+    public static function defaults(): array
+    {
+        return [
+            self::create(id: 'free', name: 'Free'),
+            self::create(id: 'team', name: 'Team', seats: 10),
+        ];
+    }
+}
+```
+
+`bin/semitexa orm:seed` writes them, and so do `orm:fresh --seed` and
+`preview:database`. `orm:sync` does not: it makes the table and leaves it
+empty. The seed looks for `defaults()`, not for the trait, and `new self(...)`
+works there too; `create()` names the argument that is missing or unknown.
+
+`orm:fresh --seed` and `preview:database` drop every table first, so the
+listed rows are all that is there afterwards. `orm:seed` works on the tables
+as they are and puts the listed rows back as the code has them, on MySQL and
+SQLite alike:
+
+- A row is found by its primary key, so give each one a fixed key. A row whose
+  key is null is skipped, with no message.
+- A listed row that a person changed gets the values of the code again, in
+  every column but `created_at`. One that was deleted, softly or for good,
+  comes back.
+- After `orm:seed`, rows that are not in the list are as they were, and so is
+  a row you took out of the list.
+- If another row already holds a listed row's values under an
+  `#[Index(unique: true)]`, the seed stops with an error that names both, and
+  writes nothing to that table.
+- Only resources of the default connection are seeded.
+
+Take it for rows that the code owns. Do not take it for rows people edit or
+delete, such as settings: the next seed undoes their work. For the rows of a
+test, use a [model factory](../testing/factories.md).
+
+### A changed copy of a row: `HasCopyWith`
+
+A readonly resource cannot be changed, only built again. The `HasCopyWith`
+trait gives it `copyWith()`, which takes an array of property names and new
+values and passes everything else on as it was:
+
+```php
+use Semitexa\Orm\Adapter\MySqlType;
+use Semitexa\Orm\Attribute\Column;
+use Semitexa\Orm\Attribute\FromTable;
+use Semitexa\Orm\Attribute\PrimaryKey;
+use Semitexa\Orm\Metadata\HasCopyWith;
+
+#[FromTable(name: 'invoices')]
+final readonly class InvoiceResource
+{
+    use HasCopyWith;
+
+    public function __construct(
+        #[PrimaryKey(strategy: 'uuid')]
+        #[Column(type: MySqlType::Varchar, length: 36)]
+        public string $id,
+
+        #[Column(type: MySqlType::Varchar, length: 32)]
+        public string $status,
+
+        #[Column(type: MySqlType::Datetime)]
+        public \DateTimeImmutable $updated_at,
+    ) {}
+}
+
+$draft = new InvoiceResource('0190a5f2-7c1e-7000-8000-000000000001', 'draft', new \DateTimeImmutable('2026-01-01'));
+$sent  = $draft->copyWith(['status' => 'sent']);
+
+// $draft->status is still 'draft'; $sent has the same id, status 'sent' and updated_at = now
+```
+
+- It writes nothing to the database.
+- A property named `updated_at` is set to the current time unless you pass it.
+  No other name is, `updatedAt` included.
+- Every property has to be a constructor parameter of the same name. A name the
+  constructor does not know is an `Error`.
+
+Take it in persistence code that holds a resource and needs it with a few
+columns changed. Do not take it for a change that means something to the
+business: that is a method of the domain model, saved with the repository's
+`update()`. For one or two columns, a `new self(...)` is just as clear.
 
 ## Queries
 
