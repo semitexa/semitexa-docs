@@ -60,7 +60,7 @@ bin/semitexa server:stop
 2. **See the routes:** `bin/semitexa routes:list`.
 3. **Build your first page:** [MINIMAL_PAGE.md](MINIMAL_PAGE.md) — a module with a payload, handler, resource and Twig template, starting from `bin/semitexa make:page`.
 4. **Read the logs:** `bin/semitexa logs:app`.
-5. **Add a package** that is not part of `semitexa/ultimate` (for example `semitexa/graphql`): Composer runs inside the app image, so run `docker compose run --rm --no-deps --user "$(id -u):$(id -g)" app composer require semitexa/graphql`, then `bin/semitexa server:restart`.
+5. **Add a package** that is not part of `semitexa/ultimate` (for example `semitexa/graphql`): Composer runs in a container, so run `bin/semitexa sh -c 'composer require semitexa/graphql'`, then `bin/semitexa server:restart`.
 
 ---
 

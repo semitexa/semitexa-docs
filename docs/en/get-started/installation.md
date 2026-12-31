@@ -61,11 +61,11 @@ bin/semitexa orm:sync
 
 The project starts from [`semitexa/essential`](https://github.com/semitexa/semitexa-essential) in place of `semitexa/ultimate`: ten Semitexa packages, SQLite and Redis, no MySQL and no NATS container. On one site of ours, measured with 192 MB of memory, one CPU and one server process, the application took 44 MB at rest against 61 MB with the full set, and answered as many pages a second.
 
-- The packages are the same ones at the same versions. A project grows by `composer require`: `semitexa/media` for uploads, `semitexa/rbac` for signed-in pages, `semitexa/cms` for an admin. The README of `semitexa/essential` lists what each brings. With `semitexa/cms` most of the saving is gone.
+- The packages are the same ones at the same versions. A project grows by a package at a time: `bin/semitexa sh -c 'composer require semitexa/media'`, then `bin/semitexa server:restart` and `bin/semitexa orm:sync`. That one is for uploads, `semitexa/rbac` for signed-in pages, `semitexa/cms` for an admin. The README of `semitexa/essential` lists what each brings. With `semitexa/cms` most of the saving is gone.
 - The settings that make it light are in `.env.essential`. Commit that file: `.env` is not committed, and the first `bin/semitexa` command in a clone makes it from `.env.essential`.
 - The site runs in an image of its own, without imagick and the tools only commands use (`HTTP_IMAGE`). `semitexa/media` needs no change there: it draws pictures in the worker. See [The Site, the Worker and Commands](../runtime/containers.md).
 - No worker process waits in memory: scheduled jobs are looked at once a minute (`WORKER_ON_DEMAND`). A package that brings a queue gets the resident worker back at the next `server:restart`.
-- The starter page is the `Welcome` module. The agent tools (`ai:verify`, `make:page`) are not in the light set: `composer require --dev semitexa/dev` adds them.
+- The starter page is the `Welcome` module. The agent tools (`ai:verify`, `make:page`) are not in the light set: `bin/semitexa sh -c 'composer require --dev semitexa/dev'` and `bin/semitexa server:restart` add them.
 
 ## What the installer changes outside the project
 

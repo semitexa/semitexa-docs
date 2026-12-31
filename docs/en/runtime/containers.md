@@ -116,10 +116,10 @@ The file is named after the command, with a hyphen for the colon. The scaffold's
 A server with many small sites may have no `worker` container at all. Its own agent does the same for each site, whose `.env` has the two lines above: without the second no file is left.
 
 1. Once after each deploy, ask `vendor/bin/semitexa worker:processes` what the site needs. Each line is a pause and a command: `scheduler:plan`, `scheduler:work <pool>` for every pool a job names, `media:work`. Anything else is a queue to read, and that site needs a worker that waits.
-2. Every so many seconds as `WORKER_ON_DEMAND` says, or at the time the next job is due, run each of them, `scheduler:plan` first, and the others with `--until-idle`. `media:work` belongs to them although it has a file: a picture whose drawing was ended by the limit is tried again by the next look, and leaves no new file.
+2. Every so many seconds as `WORKER_ON_DEMAND` says, or at the time the next job is due, run each of them, all but `scheduler:plan` with `--until-idle`. Each takes turns of its own, as in the scaffold's worker: a job that runs for minutes must not hold up the planning, or a job with `misfirePolicy: skip` is planned too late and dropped. `media:work` belongs to them although it has a file: a picture whose drawing was ended by the limit is tried again by the next look, and leaves no new file.
 3. When a file appears in the site's `var/run/work`, remove the file first, then run the command it is named after in a container of the full image, with the site's directory and its limits: `docker run --rm … vendor/bin/semitexa media:work --until-idle`. Work left while the command runs leaves the file again.
 
-They end by themselves when nothing is left. One container at a time for each site is enough, and the limit on it is what one picture of that site may take.
+They end by themselves when nothing is left, so most of the time a site has none of these containers, and never more than one for each line. One `media:work` at a time is enough; its limit is what one picture of that site may take.
 
 ## What a request may not do
 
@@ -131,7 +131,7 @@ A request reads what it needs, writes down what is to be done, and answers. The 
 | starting a process, `exec()` | write a row, or dispatch a queued event | a [scheduled job](scheduler.md), or a [queued listener](../events/queued.md) where events leave the site |
 | `pcntl_*` | nothing: the server's image has none | a command |
 
-A queued listener is no command by itself. With `EVENTS_ASYNC=0`, as in the light set, it runs in the site's own process after the answer, where there is no imagick and every other visitor of that server worker waits for it. Write a row there, and let a scheduled job take it.
+A queued listener is no command by itself. A worker runs it where its transport is NATS or the database. With `in-memory`, which is what `EVENTS_ASYNC=0` gives and the light set has, it runs in the site's own process after the answer, where there is no imagick and every other visitor of that server worker waits for it. Write a row there, and let a scheduled job take it.
 
 A class that does such work is marked, and so is the contract it is injected by:
 
