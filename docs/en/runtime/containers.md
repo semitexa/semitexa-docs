@@ -18,6 +18,9 @@ keywords:
   - WORKER_CPUS
   - WORKER_ON_DEMAND
   - CliOnly
+  - disable_functions
+  - read_only
+  - docker-compose.site.yml
   - WorkWaits
   - imagick
 ---
@@ -43,7 +46,7 @@ While the site is stopped, a command starts a container from the same service, w
 The project's `Dockerfile` builds two images with the same PHP and the same Swoole, compiled once:
 
 - `cli` has everything: imagick, pcntl, pcov, composer, git, ssh, node, the compiler. Commands, the worker and the tests run in it. It is the last stage, so a build that names no stage gives this one.
-- `http` has what answering a request takes: the same extensions but imagick, pcntl and pcov, and none of the tools. It was 206 MB where the full one was 846 MB, and a site took about 5 MB less memory in it.
+- `http` has what answering a request takes: the same extensions but imagick, pcntl and pcov, and none of the tools. It was 206 MB where the full one was 846 MB, and a site took about 5 MB less memory in it. The site starts no program there and changes no code: see [below](#what-the-site-may-do-in-its-own-image).
 
 The site uses the second one with
 
@@ -62,6 +65,35 @@ Where the project's compose files are changed:
 - An image named for `app` in `docker-compose.override.yml` stays the image of commands; the site still takes `http` when `HTTP_IMAGE=http` is set. Without the line everything is as before.
 - A Dockerfile of the project's own needs a stage named `http` before `HTTP_IMAGE=http` can work. So does one that the override names. Where there is none, or the override chooses a `target` itself, the site stays in the image it had.
 - Keep a limit of the site or the worker in one place, `.env` or the override. With `deploy.resources.limits` there, Docker Compose refuses two that differ. With `mem_limit` or `cpus` the override's holds, and a `mem_limit` above the one in `.env` is refused. A command has the limits of `CLI_MEMORY_LIMIT` and `CLI_CPUS` when one of them is set, and those of the override when neither is.
+
+## What the site may do in its own image
+
+A page with a hole runs somebody else's PHP. In the `http` image that PHP has little to work with. `HTTP_IMAGE=http` chooses it where the project's `Dockerfile` has the stage; with an older one the site keeps the image it had, and none of this holds:
+
+- **It starts no program.** `exec`, `shell_exec`, `system`, `passthru`, `popen`, `proc_open`, `pcntl_exec` and `dl` do not exist in the site. Swoole's `Process::exec()` and `Coroutine\System::exec()` are methods, which `disable_functions` does not reach, so the kernel refuses them: a small library in the image sets a seccomp filter when PHP starts, and every process the server makes has it for good.
+- **It loads no library.** `Pdo\Sqlite::loadExtension()` is `dl()` by another name; a server worker is refused the file, and memory it wrote cannot be made executable afterwards. OPcache's JIT writes code as it runs, so it stays off in the site.
+- **It changes no code.** The project is mounted for reading only, and so is the rest of the container. The site writes in `var`, in `public/assets/ssr`, and in `/tmp` and `/dev/shm`, which are in memory and count in `HTTP_MEMORY_LIMIT`. Uploads wait in `/tmp`, which holds 256 MB. A PHP file put there is not run by its address: the server knows routes, not files.
+- **It hands no code to a command.** Compiled templates and the maps of the code are PHP files, so the site keeps its own in `var/cache/site`, and a command reads others. Nor does it write through a command that runs beside it: a server worker may write only in what its container has mounted for writing (Landlock).
+- **Its container has no Linux capabilities** and can gain no privileges.
+
+Commands and the worker have none of this: `composer`, `make:*` and the tests work as before. So does your editor, since the files on your machine are the same ones, and `server:reload` reads what you changed (`server:restart` for a file the server's master had loaded: the reload says so).
+
+What the kernel cannot do is said in the site's log at its start, and the site starts all the same. The filters need an x86-64 or ARM processor. Landlock needs Linux 5.19 or newer; without it a page can reach the project through a command, but only while one runs.
+
+It does not make a hole harmless. Code inside a page still reads what the site reads, `.env` and the database with it, still writes files in `var`, and the site itself still runs the compiled templates it finds in its cache.
+
+A page that keeps files elsewhere in the project needs its directory named, in `docker-compose.override.yml`:
+
+```yaml
+services:
+  app:
+    volumes:
+      - ./data:/var/www/html/data
+```
+
+Make the directory first, or Docker makes it as root's and the site cannot write there. `SSR_TEMPLATE_ASSETS_PATH` outside `public/assets/ssr` is such a directory too. A larger `/tmp` is `tmpfs: ["/tmp:size=1g"]` in the same file. PHP's DNS functions (`checkdnsrr()`, `dns_get_record()`) and `mail()` are not Swoole's here: a call holds its worker until it ends, and `mail()` sends nothing, since it starts a program. Send with [`semitexa/mail`](mail.md).
+
+A page that has to start a program leaves that to a command, as [below](#what-a-request-may-not-do).
 
 ## Limits
 
@@ -144,6 +176,8 @@ final class PosterRenderer
 }
 ```
 
-PHPStan holds the line, with a rule every project gets from `semitexa/core` (`semitexa.cliOnly`): a class without the mark draws nothing with imagick, starts no process, and neither injects, builds, calls statically nor gets from the container a marked class. A marked class whose contract has no mark is reported too. A console command, a test and an anonymous class may, and the development packages (`semitexa/dev`, `mcp-dev`, `project-graph`, `update`) are not looked at. Calling `pcntl` is let through in a class that asks `function_exists()` or `extension_loaded()` for it first and works without.
+`eval()` is reported in all the code PHPStan reads, commands too (`semitexa.noEval`): it runs whatever text reaches it, and no setting of PHP switches it off.
+
+For the work of commands PHPStan holds the line, with a rule every project gets from `semitexa/core` (`semitexa.cliOnly`): a class without the mark draws nothing with imagick, starts no process, and neither injects, builds, calls statically nor gets from the container a marked class. A marked class whose contract has no mark is reported too. A console command, a test and an anonymous class may, and the development packages (`semitexa/dev`, `mcp-dev`, `project-graph`, `update`) are not looked at. Calling `pcntl` is let through in a class that asks `function_exists()` or `extension_loaded()` for it first and works without.
 
 The rule reads classes, not what happens when they run: a class name in a variable, or a library in `vendor` that starts a process itself, is not seen. The `http` image is the second check, since what is not there cannot be called.
