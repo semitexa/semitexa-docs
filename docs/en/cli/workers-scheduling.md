@@ -38,6 +38,23 @@ The container runs one command, `bin/semitexa worker:run`. It loads the framewor
 
 The project's worker service decides this, in `docker-compose.worker.yml`: the scaffold's runs `worker:run` when the core has it and otherwise starts a `php` for each line, as before. A project that keeps an older worker service keeps one process per line whatever its core, until `bin/semitexa update` brings the new one.
 
+### A small site: no worker in memory
+
+A worker waits for work, and waiting takes memory: about 50 MB, more than a small site itself. Where the schedule is all the background work there is, set in `.env`:
+
+```dotenv
+WORKER_ON_DEMAND=60
+```
+
+and run `bin/semitexa server:restart`. The worker container then keeps only a shell (under 1 MB). Every 60 seconds it starts `scheduler:plan` and `scheduler:work <pool> --until-idle` for each pool; they run what is due and end.
+
+- A job starts up to that many seconds later than its time. Use at most 120: a job with `misfirePolicy: skip` drops what is older.
+- `docker stop` lets the job in hand finish, as with the resident worker.
+- The setting counts only while `bin/semitexa worker:processes` lists nothing but `scheduler:` lines. When a package brings a queue to read (mail, webhooks), `worker:run` runs as described above; the list is read when the container starts.
+- A project made with `install --essential` has the line. Without it nothing changes.
+
+A host with its own timer needs no worker container at all: let the timer run the same two commands.
+
 ## Why this matters
 
 Operability matters as much as functionality. Separate inspect, plan, execute, and replay actions mean the platform can be observed and intervened on deliberately instead of forcing operators to restart processes and hope for the best.
