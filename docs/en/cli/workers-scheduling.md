@@ -49,7 +49,7 @@ WORKER_ON_DEMAND=60
 
 and run `bin/semitexa server:restart`. The worker container then keeps only a shell (about 1.4 MB). Every 60 seconds it starts `scheduler:plan`, and `scheduler:work <pool> --until-idle` for each pool; they plan and run what is due, and end. With `semitexa/media` it starts `media:work --until-idle` too, and that one within a second or two of an upload. Each has a loop of its own, so a long job holds up neither the planning nor the other pools.
 
-- A job starts up to twice that many seconds later than its time: planned by one look, run by the next. The time it waits for another job of its pool comes on top: a pool runs one at a time. Use at most 90: a job with `misfirePolicy: skip` drops what is planned more than 120 seconds late.
+- A job starts up to twice that many seconds later than its time: planned by one look, run by the next. The time it waits for another job of its pool comes on top: a worker container runs one job of a pool at a time (`WORKER_REPLICAS` starts more containers). Use at most 90: a job with `misfirePolicy: skip` drops what is planned more than 120 seconds late.
 - `docker stop` lets the job in hand finish, as with the resident worker.
 - The setting counts only while `bin/semitexa worker:processes` lists nothing but `scheduler:` lines and `media:work`. With `EVENTS_ASYNC=1` there is always the queue of events, and a package may bring one of its own (mail, webhooks): then `worker:run` runs as described above; the list is read when the container starts.
 - A project made with `install --essential` has the line. Without it nothing changes.
