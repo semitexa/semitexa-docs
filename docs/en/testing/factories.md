@@ -93,7 +93,7 @@ final class ImportCatalogueTest extends TestCase
 }
 ```
 
-The tables are emptied before every test; `refreshTables(...)` empties them on demand. On MySQL they are truncated with foreign key checks off, so `AUTO_INCREMENT` starts again; inside a `RollsBackDatabase` test they are emptied with `DELETE`, which the rollback undoes. On SQLite rows are deleted and `AUTOINCREMENT` counters reset. Both traits work on the database the test run is configured with: `bin/semitexa test:run` uses the test database (`DB_TEST_DATABASE`), never the one you develop against.
+The tables are emptied before every test; `refreshTables(...)` empties them on demand. On MySQL they are truncated with foreign key checks off, so `AUTO_INCREMENT` starts again; inside a `RollsBackDatabase` test they are emptied with `DELETE`, which the rollback undoes. On SQLite rows are deleted and `AUTOINCREMENT` counters reset. Both traits work on the database the test run is configured with: `bin/semitexa test:run` uses the test database (`DB_TEST_DATABASE`; on SQLite the file `DB_TEST_SQLITE_PATH`, by default `var/database/semitexa_test.sqlite`), never the one you develop against.
 
 ## Data that belongs to one account
 
