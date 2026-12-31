@@ -221,7 +221,7 @@ For a run with a `tenant_id`, whether it came from `per_tenant`, `dispatchAt(ten
 |---|---|
 | `scheduler:list` | none. Reads `scheduler_schedule_definitions`, enabled rows only, and shows key, cron, next due time (in the row's timezone, with the UTC time beside it when that is not UTC), pool, overlap, misfire, tenant mode and `Last Planned`, which is the planning cursor |
 | `scheduler:plan` | none. One pass: sync, then plan |
-| `scheduler:work` | `[pool]`, which defaults to `SCHEDULER_DEFAULT_POOL` or `default`. Runs until killed |
+| `scheduler:work` | `[pool]`, which defaults to `SCHEDULER_DEFAULT_POOL` or `default`. Runs until killed; with `--until-idle` it runs what is due and ends |
 | `scheduler:run-now` | `<schedule-key>`, `--tenant` / `-t <id>`, `--inline` |
 
 `scheduler:run-now` creates a run for an existing definition that is due now, using the definition's pool, attempts, backoff and the same lock key a planned run would get. Without `--inline`, a worker for that pool picks it up. With `--inline`, the run is saved already claimed under the command's own lease, so no worker can claim it while the command holds it. The command runs it in its own process through the same overlap, executor and retry path, and exits non-zero unless a success was recorded. `renewLease()` works there as it does in a worker. A retry or an overlap delay it schedules goes to the workers, and so does a run whose lease ran out, because the job outlived it or the command was killed. A `per_tenant` schedule needs `--tenant` once the install has tenants, and `--tenant` must name one that exists; the command refuses otherwise.
