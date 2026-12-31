@@ -48,6 +48,23 @@ bin/semitexa orm:sync
 
 `.env.default` is the committed baseline. Create or edit `.env` only for overrides on this machine, and do not commit it.
 
+## A small site: the light set
+
+For a site of server-rendered pages that shares its server with others, add `--essential`:
+
+```bash
+curl -fsSL https://semitexa.com/install.sh | bash -s my-site --essential
+cd my-site
+bin/semitexa server:start
+bin/semitexa orm:sync
+```
+
+The project starts from [`semitexa/essential`](https://github.com/semitexa/semitexa-essential) in place of `semitexa/ultimate`: ten Semitexa packages, SQLite and Redis, no MySQL and no NATS container. On one site of ours, measured with 192 MB of memory, one CPU and one server process, the application took 44 MB at rest against 61 MB with the full set, and answered as many pages a second.
+
+- The packages are the same ones at the same versions. A project grows by `composer require`: `semitexa/media` for uploads, `semitexa/rbac` for signed-in pages, `semitexa/cms` for an admin. The README of `semitexa/essential` lists what each brings. With `semitexa/cms` most of the saving is gone.
+- The settings that make it light are in `.env.essential`. Commit that file: `.env` is not committed, and the first `server:start` in a clone makes it from `.env.essential`.
+- The starter page is the `Welcome` module. The agent tools (`ai:verify`, `make:page`) are not in the light set: `composer require --dev semitexa/dev` adds them.
+
 ## What the installer changes outside the project
 
 - **Port registry.** The app is registered in `~/.semitexa/router/registry/apps/<uuid>.env`, so Semitexa projects on the same machine never claim the same port. `bin/semitexa local-app:list` shows the entries; `local-app:remove` deletes one.

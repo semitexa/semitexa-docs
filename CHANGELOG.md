@@ -7,6 +7,11 @@ next release tag. This file is machine-read by `update:changelog` and the OS
 
 It begins with 2026.12.30.0435; what earlier releases changed is in their tags and pull requests.
 
+## Unreleased
+
+### Added
+- "Installation" describes `--essential`, the light set for a small site: what it leaves out, how such a project grows, and which file to commit.
+
 ## 2026.12.31.0130 — 2026-12-31
 
 ### Added
