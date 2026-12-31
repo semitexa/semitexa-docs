@@ -57,7 +57,7 @@ A worker warns its clients before it goes. Near its limit it answers with `Conne
 
 A keep-alive connection also ends after a tenth of `SWOOLE_MAX_REQUEST` requests, so load keeps reaching the worker that replaced the last one. Without that, clients stay on the workers they moved to and the new one sits idle. A connection the worker told to go this way is closed by the server a second later if the client has not left, unless a stream is still writing to it.
 
-One worker goes the same way, but no other serves meanwhile: new connections wait until the requests it is still answering are done and the next one has booted (about 0.2 s on a small site), and open streams reconnect. See [Run at least two workers](#run-at-least-two-workers).
+One worker goes the same way, but no other serves meanwhile: new connections wait until the requests it is still answering are done and the next one has booted (about 0.2 s on a small site). Open streams are cut: a browser's `EventSource` reconnects by itself, any other client has to. See [Run at least two workers](#run-at-least-two-workers).
 
 ## The memory watchdog
 
