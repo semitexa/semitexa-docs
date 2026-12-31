@@ -105,7 +105,7 @@ PHPStan rules cover what needs the source rather than a built container. The one
 | `UnannotatedServicePropertyRule` | a protected property with no injection attribute, on a container-managed class, whose type name ends in `Interface` or is one of the per-request context types such as `Request` |
 | `ExecutionScopedWithoutAttributeRule` | `#[InjectAsMutable]` on a service, contract implementation or repository that carries no scope attribute |
 | `WorkerServiceCallerStateRule` | a property of a worker-shared service, with no `#[InjectAs*]` and no `#[Config]`, assigned through `$this` from an expression that reads a parameter of the enclosing method (any method but `__construct`); `#[WorkerState('why')]` on the property opts out |
-| `CliOnlyRule` | a class a request may build that injects or builds a class marked `#[CliOnly]`, draws with imagick or starts a process; see [What a request may not do](../runtime/containers.md#what-a-request-may-not-do) |
+| `CliOnlyRule` | a class a request may build that injects or builds a class marked `#[CliOnly]`, draws with imagick, starts a process or calls `pcntl_*` without asking for it first; see [What a request may not do](../runtime/containers.md#what-a-request-may-not-do) |
 | `TraitInjectionRule` | injection attributes inside a trait — declare them in the consuming class |
 
 `UnannotatedServicePropertyRule` is narrower than its name: a bare property typed as a concrete class, such as `protected SharedCounter $shared;`, passes both PHPStan and `lint:di`, stays unset, and fails at its first read.

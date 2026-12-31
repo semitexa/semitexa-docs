@@ -40,10 +40,10 @@ While the site is stopped, a command starts a container from the same service, w
 
 ## Two images, one Dockerfile
 
-The project's `Dockerfile` builds two images with the same PHP, the same Swoole and the same extensions, which are compiled once:
+The project's `Dockerfile` builds two images with the same PHP and the same Swoole, compiled once:
 
 - `cli` has everything: imagick, pcntl, pcov, composer, git, ssh, node, the compiler. Commands, the worker and the tests run in it. It is the last stage, so a build that names no stage gives this one.
-- `http` has what answering a request takes, and none of those. It was 206 MB where the full one was 846 MB, and a site took about 5 MB less memory in it.
+- `http` has what answering a request takes: the same extensions but imagick, pcntl and pcov, and none of the tools. It was 206 MB where the full one was 846 MB, and a site took about 5 MB less memory in it.
 
 The site uses the second one with
 
@@ -51,19 +51,24 @@ The site uses the second one with
 HTTP_IMAGE=http
 ```
 
-in `.env` and `bin/semitexa server:restart`. A new project has the line. A project from before keeps the full image until it adds it: its own pages may call something the small image does not have. `bin/semitexa ai:verify` reports such a call as `semitexa.cliOnly`; look through the project's modules once before the switch.
+in `.env` and `bin/semitexa server:restart`. A new project has the line. A project from before keeps the full image until it adds it: its own pages may call something the small image does not have. PHPStan reports such a call as `semitexa.cliOnly`; ask it about the whole project once before the switch:
+
+```bash
+bin/semitexa sh -c 'vendor/bin/phpstan analyse --memory-limit=1G'
+```
 
 Where the project's compose files are changed:
 
 - An image named for `app` in `docker-compose.override.yml` stays the image of commands; the site still takes `http` when `HTTP_IMAGE=http` is set. Without the line everything is as before.
-- A Dockerfile of the project's own needs a stage named `http` before `HTTP_IMAGE=http` can work.
+- A Dockerfile of the project's own needs a stage named `http` before `HTTP_IMAGE=http` can work. So does one that the override names. Where there is none, or the override chooses a `target` itself, the site stays in the image it had.
+- A limit the override gives `app` or `worker` (`mem_limit`, `deploy.resources.limits`) is the one that holds, for commands too; the line in `.env` is not used beside it.
 
 ## Limits
 
 Nothing is limited until it is set in `.env`:
 
 ```dotenv
-HTTP_MEMORY_LIMIT=1g
+HTTP_MEMORY_LIMIT=3g
 HTTP_CPUS=2
 WORKER_MEMORY_LIMIT=1g
 WORKER_CPUS=1
@@ -73,28 +78,30 @@ CLI_CPUS=2
 
 - Memory is written as Docker writes it: `512m`, `2g`. Processors may be a fraction: `0.5`. The limit of commands may also be a share of the machine's memory; a new project has `75%`.
 - `server:restart` applies the site's and the worker's. A command reads its own each time.
+- A value that cannot be read is no limit, and `server:start` and `server:restart` name it. So they do where a `docker-compose.yml` of the project's own, from before the limits, does not read them.
 - The worker's limit is for all its roles together. Drawing one picture can take up to 500 MB.
-- `HTTP_MEMORY_LIMIT` holds every process of the server. Keep it above the number of server workers times `PHP_MEMORY_LIMIT`, or the container is stopped before PHP can say which request was too large. See [Worker Memory and Recycling](worker-recycling.md).
+- `HTTP_MEMORY_LIMIT` holds every process of the server. Keep it above the number of server workers times `PHP_MEMORY_LIMIT`, or a worker is ended before PHP can say which request was too large. See [Worker Memory and Recycling](worker-recycling.md).
 
 What happens past the limit:
 
 - **A command** is ended, and `bin/semitexa` names the limit and the line of `.env` that raises it.
 - **A role of the worker** is ended, named in the worker's log and started again. A picture that ended it is tried again once its lease of five minutes is over, and is given up after its last attempt.
-- **The site** is started again by Docker.
+- **The site** loses one process, usually the server worker that grew, with the requests it held; the server starts another. Where the main process is the one that is ended, Docker starts the container again.
 
-Without any limit the order is the same where the machine itself is short: commands wait for the processor and are ended first, then the worker, and the site last.
+Without any limit the order is the same where the machine itself is short: commands wait for the processor and are ended first, then the worker, and the site usually last.
 
 ## A small site
 
 A worker that only waits takes about 50 MB, more than a small site itself. With
 
 ```dotenv
+EVENTS_ASYNC=0
 WORKER_ON_DEMAND=60
 ```
 
-the worker's container keeps a shell of 1.4 MB, and PHP starts when there is work. [Workers and Scheduling](../cli/workers-scheduling.md) says what it looks at and how late a job can start.
+the worker's container keeps a shell of 1.4 MB, and PHP starts when there is work. A site with a queue to read (`EVENTS_ASYNC=1`, mail, webhooks) keeps the worker that waits, whatever the second line says; without a queue, queued listeners run in the site after it has answered. [Workers and Scheduling](../cli/workers-scheduling.md) says what it looks at and how late a job can start.
 
-A picture is not kept waiting for the next look. A request that leaves work also leaves a file in `var/run/work`, named after the command with a hyphen for the colon (`media-work`), and the shell starts that command within a second or two. In code of your own that is one line, called after the row is committed:
+A picture is not kept waiting for the next look. A request that leaves one also leaves a file, `var/run/work/media-work`, and the shell starts `media:work` within a second or two. `semitexa/media` does that itself, after the row is committed, with
 
 ```php
 use Semitexa\Core\Queue\WorkWaits;
@@ -102,16 +109,17 @@ use Semitexa\Core\Queue\WorkWaits;
 WorkWaits::for('media:work');
 ```
 
-It writes nothing where `WORKER_ON_DEMAND` is not set, and a file that could not be written costs only the promptness: the next look finds the work.
+The file is named after the command, with a hyphen for the colon. The scaffold's worker looks for this one only; a host of your own may look for others. Nothing is written where `WORKER_ON_DEMAND` is not set, and a file that could not be written costs only the promptness: the next look finds the work.
 
 ### A host that starts containers itself
 
-A server with many small sites may have no `worker` container at all. Its own agent does the same two things for each site:
+A server with many small sites may have no `worker` container at all. Its own agent does the same for each site, whose `.env` has the two lines above: without the second no file is left.
 
-1. When a file appears in the site's `var/run/work`, remove the file first, then run the command it is named after in a container of the full image, with the site's directory and its limits: `docker run --rm … vendor/bin/semitexa media:work --until-idle`. Work left while the command runs leaves the file again.
-2. Once a minute, or at the time the next job is due, run `scheduler:plan` and then `scheduler:work default --until-idle`.
+1. Once after each deploy, ask `vendor/bin/semitexa worker:processes` what the site needs. Each line is a pause and a command: `scheduler:plan`, `scheduler:work <pool>` for every pool a job names, `media:work`. Anything else is a queue to read, and that site needs a worker that waits.
+2. Every so many seconds as `WORKER_ON_DEMAND` says, or at the time the next job is due, run each of them, `scheduler:plan` first, and the others with `--until-idle`. `media:work` belongs to them although it has a file: a picture whose drawing was ended by the limit is tried again by the next look, and leaves no new file.
+3. When a file appears in the site's `var/run/work`, remove the file first, then run the command it is named after in a container of the full image, with the site's directory and its limits: `docker run --rm … vendor/bin/semitexa media:work --until-idle`. Work left while the command runs leaves the file again.
 
-Both end by themselves when nothing is left. One container at a time for each site is enough, and the limit on it is what one picture of that site may take.
+They end by themselves when nothing is left. One container at a time for each site is enough, and the limit on it is what one picture of that site may take.
 
 ## What a request may not do
 
@@ -120,8 +128,10 @@ A request reads what it needs, writes down what is to be done, and answers. The 
 | Instead of | In a request | The work |
 |---|---|---|
 | drawing or resizing a picture | read its size with `ImageReaderInterface` (`semitexa/media`), queue the variants | `media:work` |
-| starting a process, `exec()` | write a row, or dispatch a queued event | a [queued listener](../events/queued.md) or a [scheduled job](scheduler.md) |
+| starting a process, `exec()` | write a row, or dispatch a queued event | a [scheduled job](scheduler.md), or a [queued listener](../events/queued.md) where events leave the site |
 | `pcntl_*` | nothing: the server's image has none | a command |
+
+A queued listener is no command by itself. With `EVENTS_ASYNC=0`, as in the light set, it runs in the site's own process after the answer, where there is no imagick and every other visitor of that server worker waits for it. Write a row there, and let a scheduled job take it.
 
 A class that does such work is marked, and so is the contract it is injected by:
 
@@ -134,6 +144,6 @@ final class PosterRenderer
 }
 ```
 
-PHPStan holds the line, with a rule every project gets from `semitexa/core` (`semitexa.cliOnly`): a class without the mark draws nothing with imagick, starts no process, and neither injects nor builds a marked class. A console command and a test may. Calling `pcntl` is let through in a class that asks `function_exists()` or `extension_loaded()` for it first and works without.
+PHPStan holds the line, with a rule every project gets from `semitexa/core` (`semitexa.cliOnly`): a class without the mark draws nothing with imagick, starts no process, and neither injects, builds, calls statically nor gets from the container a marked class. A marked class whose contract has no mark is reported too. A console command, a test and an anonymous class may, and the development packages (`semitexa/dev`, `mcp-dev`, `project-graph`, `update`) are not looked at. Calling `pcntl` is let through in a class that asks `function_exists()` or `extension_loaded()` for it first and works without.
 
 The rule reads classes, not what happens when they run: a class name in a variable, or a library in `vendor` that starts a process itself, is not seen. The `http` image is the second check, since what is not there cannot be called.
