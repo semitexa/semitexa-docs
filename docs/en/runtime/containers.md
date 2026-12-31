@@ -68,7 +68,7 @@ Where the project's compose files are changed:
 
 ## What the site may do in its own image
 
-A page with a hole runs somebody else's PHP. With `HTTP_IMAGE=http` that PHP has little to work with:
+A page with a hole runs somebody else's PHP. In the `http` image that PHP has little to work with. `HTTP_IMAGE=http` chooses it where the project's `Dockerfile` has the stage; with an older one the site keeps the image it had, and none of this holds:
 
 - **It starts no program.** `exec`, `shell_exec`, `system`, `passthru`, `popen`, `proc_open`, `pcntl_exec` and `dl` do not exist in the site. Swoole's `Process::exec()` and `Coroutine\System::exec()` are methods, which `disable_functions` does not reach, so the kernel refuses them: a small library in the image sets a seccomp filter when PHP starts, and every process the server makes has it for good.
 - **It loads no library.** `Pdo\Sqlite::loadExtension()` is `dl()` by another name; a server worker is refused the file, and memory it wrote cannot be made executable afterwards. OPcache's JIT writes code as it runs, so it stays off in the site.
@@ -76,7 +76,7 @@ A page with a hole runs somebody else's PHP. With `HTTP_IMAGE=http` that PHP has
 - **It hands no code to a command.** Compiled templates and the maps of the code are PHP files, so the site keeps its own in `var/cache/site`, and a command reads others. Nor does it write through a command that runs beside it: a server worker may write only in what its container has mounted for writing (Landlock).
 - **Its container has no Linux capabilities** and can gain no privileges.
 
-Commands and the worker have none of this: `composer`, `make:*` and the tests work as before. So does your editor, since the files on your machine are the same ones, and `server:reload` reads what you changed.
+Commands and the worker have none of this: `composer`, `make:*` and the tests work as before. So does your editor, since the files on your machine are the same ones, and `server:reload` reads what you changed (`server:restart` for a file the server's master had loaded: the reload says so).
 
 What the kernel cannot do is said in the site's log at its start, and the site starts all the same. The filters need an x86-64 or ARM processor. Landlock needs Linux 5.19 or newer; without it a page can reach the project through a command, but only while one runs.
 
