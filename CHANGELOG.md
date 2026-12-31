@@ -7,7 +7,7 @@ next release tag. This file is machine-read by `update:changelog` and the OS
 
 It begins with 2026.12.30.0435; what earlier releases changed is in their tags and pull requests.
 
-## Unreleased
+## 2026.12.31.0130 — 2026-12-31
 
 ### Added
 - "ORM Working Guide" describes two traits for resource models: `Seedable` with `defaults()` (the rows a table starts with, and what each `orm:seed` does to them) and `HasCopyWith` (a changed copy of a readonly resource), and when to take each.
