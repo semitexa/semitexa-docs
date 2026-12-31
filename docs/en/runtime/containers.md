@@ -61,7 +61,7 @@ Where the project's compose files are changed:
 
 - An image named for `app` in `docker-compose.override.yml` stays the image of commands; the site still takes `http` when `HTTP_IMAGE=http` is set. Without the line everything is as before.
 - A Dockerfile of the project's own needs a stage named `http` before `HTTP_IMAGE=http` can work. So does one that the override names. Where there is none, or the override chooses a `target` itself, the site stays in the image it had.
-- A limit the override gives `app` or `worker` (`mem_limit`, `deploy.resources.limits`) and the line in `.env` exclude each other: Docker Compose refuses two that differ, so keep one. A command has the limits of `CLI_MEMORY_LIMIT` and `CLI_CPUS` when one of them is set, and those of the override when neither is.
+- Keep a limit of the site or the worker in one place, `.env` or the override. With `deploy.resources.limits` there, Docker Compose refuses two that differ. With `mem_limit` or `cpus` the override's holds, but `server:restart` refuses a `mem_limit` above the one in `.env`. A command has the limits of `CLI_MEMORY_LIMIT` and `CLI_CPUS` when one of them is set, and those of the override when neither is.
 
 ## Limits
 
@@ -78,7 +78,7 @@ CLI_CPUS=2
 
 - Memory is written as Docker writes it: `512m`, `2g`. Processors may be a fraction: `0.5`. The limit of commands may also be a share of the machine's memory; a new project has `75%`.
 - `server:restart` applies the site's and the worker's. A command reads its own each time.
-- A value that cannot be read (`HTTP_MEMORY_LIMIT=75%`, `HTTP_CPUS=0,5`) is refused in the words of Docker Compose. `server:stop` and `server:restart` look before they stop anything. Where a `docker-compose.yml` of the project's own, from before the limits, does not read them, `server:start` and `server:restart` say that nothing is limited.
+- A value that cannot be read (`HTTP_MEMORY_LIMIT=75%`, `HTTP_CPUS=0,5`) is refused in the words of Docker Compose. `server:stop` and `server:restart` look before they stop anything. Where a `docker-compose.yml` of the project's own, from before the limits, does not read them, `server:start` and `server:restart` say that nothing is limited. A share for commands that is none (`CLI_MEMORY_LIMIT=0%`) is named in a warning, and the command runs without a limit.
 - The worker's limit is for all its roles together. Drawing one picture can take up to 500 MB.
 - `HTTP_MEMORY_LIMIT` holds every process of the server. Keep it above the number of server workers times `PHP_MEMORY_LIMIT`, or a worker is ended before PHP can say which request was too large. See [Worker Memory and Recycling](worker-recycling.md).
 
