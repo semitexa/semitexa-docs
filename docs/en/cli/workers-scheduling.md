@@ -46,9 +46,9 @@ A worker waits for work, and waiting takes memory: about 50 MB, more than a smal
 WORKER_ON_DEMAND=60
 ```
 
-and run `bin/semitexa server:restart`. The worker container then keeps only a shell (under 1 MB). Every 60 seconds it starts `scheduler:plan` and `scheduler:work <pool> --until-idle` for each pool; they run what is due and end.
+and run `bin/semitexa server:restart`. The worker container then keeps only a shell (under 1 MB). Every 60 seconds it starts `scheduler:plan`, and `scheduler:work <pool> --until-idle` for each pool; they plan and run what is due, and end. Each has a loop of its own, so a long job holds up neither the planning nor the other pools.
 
-- A job starts up to that many seconds later than its time. Use at most 120: a job with `misfirePolicy: skip` drops what is older.
+- A job starts up to twice that many seconds later than its time: planned by one look, run by the next. Use at most 90: a job with `misfirePolicy: skip` drops what is planned more than 120 seconds late.
 - `docker stop` lets the job in hand finish, as with the resident worker.
 - The setting counts only while `bin/semitexa worker:processes` lists nothing but `scheduler:` lines. When a package brings a queue to read (mail, webhooks), `worker:run` runs as described above; the list is read when the container starts.
 - A project made with `install --essential` has the line. Without it nothing changes.
