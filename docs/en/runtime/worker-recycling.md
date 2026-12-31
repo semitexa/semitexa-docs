@@ -53,11 +53,11 @@ With Redis the session table is made small by itself. Without Redis it is where 
 
 `SWOOLE_MAX_REQUEST` (default `10000`) restarts a worker after about that many requests: each worker picks its limit between that number and half as much again, so workers that started together do not leave together. `0` turns it off. It bounds slow leaks. It does nothing for a worker that stops taking requests, for example one wedged on a blocking read: that worker never reaches the count.
 
-With two or more workers a worker warns its clients before it goes. Near its limit it answers with `Connection: close`, and it leaves 100 ms later. A client that honours the header reconnects to another worker and loses nothing. A connection that was idle in those 100 ms hears nothing and is closed as the worker leaves, and a request longer than that hears nothing either, so slow routes gain less from this than fast ones.
+A worker warns its clients before it goes. Near its limit it answers with `Connection: close`, and it leaves 100 ms later. A client that honours the header reconnects, to another worker or to the one that takes its place, and loses nothing. A connection that was idle in those 100 ms hears nothing and is closed as the worker leaves, and a request longer than that hears nothing either, so slow routes gain less from this than fast ones.
 
 A keep-alive connection also ends after a tenth of `SWOOLE_MAX_REQUEST` requests, so load keeps reaching the worker that replaced the last one. Without that, clients stay on the workers they moved to and the new one sits idle. A connection the worker told to go this way is closed by the server a second later if the client has not left, unless a stream is still writing to it.
 
-With one worker and a limit set, Swoole recycles it with no warning: see [Run at least two workers](#run-at-least-two-workers).
+One worker goes the same way, but no other serves meanwhile: new connections wait until the requests it is still answering are done and the next one has booted (about 0.2 s on a small site), and open streams reconnect. See [Run at least two workers](#run-at-least-two-workers).
 
 ## The memory watchdog
 
