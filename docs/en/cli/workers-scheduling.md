@@ -38,6 +38,24 @@ The container runs one command, `bin/semitexa worker:run`. It loads the framewor
 
 The project's worker service decides this, in `docker-compose.worker.yml`: the scaffold's runs `worker:run` when the core has it and otherwise starts a `php` for each line, as before. A project that keeps an older worker service keeps one process per line whatever its core, until `bin/semitexa update` brings the new one.
 
+### A small site: no worker in memory
+
+A worker waits for work, and waiting takes memory: about 50 MB, more than a small site itself. Where the schedule is all the background work there is, set in `.env`:
+
+```dotenv
+EVENTS_ASYNC=0
+WORKER_ON_DEMAND=60
+```
+
+and run `bin/semitexa server:restart`. The worker container then keeps only a shell (about 1.4 MB). Every 60 seconds it starts `scheduler:plan`, and `scheduler:work <pool> --until-idle` for each pool; they plan and run what is due, and end. With `semitexa/media` it starts `media:work --until-idle` too, and that one within a second or two of an upload. Each has a loop of its own, so a long job holds up neither the planning nor the other pools.
+
+- A job starts up to twice that many seconds later than its time: planned by one look, run by the next. The time it waits for another job of its pool, or for an [overlap lock](../runtime/scheduler.md) another run holds, comes on top: a worker container runs one job of a pool at a time (`WORKER_REPLICAS` starts more containers). Use at most 90: a job with `misfirePolicy: skip` drops what is planned more than 120 seconds late.
+- `docker stop` lets the job in hand finish, as with the resident worker.
+- The setting counts only while `bin/semitexa worker:processes` lists nothing but `scheduler:` lines and `media:work`. With `EVENTS_ASYNC=1` there is always the queue of events, and a package may bring one of its own (mail, webhooks): then `worker:run` runs as described above; the list is read when the container starts.
+- A project made with `install --essential` has the line. Without it nothing changes.
+
+A host with its own timer needs no worker container at all: [A host that starts containers itself](../runtime/containers.md#a-host-that-starts-containers-itself).
+
 ## Why this matters
 
 Operability matters as much as functionality. Separate inspect, plan, execute, and replay actions mean the platform can be observed and intervened on deliberately instead of forcing operators to restart processes and hope for the best.

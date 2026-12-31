@@ -27,7 +27,7 @@ After this page you can make your module's records editable from the Semitexa OS
 **Prerequisites.** `semitexa/cms` is not part of the installer's set. Add it from the project root:
 
 ```bash
-docker compose run --rm --no-deps --user "$(id -u):$(id -g)" app composer require semitexa/cms
+bin/semitexa sh -c 'composer require semitexa/cms'
 bin/semitexa server:restart
 bin/semitexa orm:sync
 ```

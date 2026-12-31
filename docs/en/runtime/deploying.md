@@ -46,9 +46,9 @@ These commands move the framework packages. None of them brings your own code (`
 
 ## Where the commands run
 
-`bin/semitexa` runs every command except `server:*` inside the `app` container: `docker compose exec` when the stack is up, a one-off container when it is not. Three things follow:
+`bin/semitexa` runs every command except `server:*` in a container of its own, made from the `app` service and gone when the command ends. While the stack is up it joins the `app` container's network and processes. A project without `docker-compose.command.yml` runs it inside the `app` container, with `docker compose exec`, until `bin/semitexa update` brings the file. [The Site, the Worker and Commands](containers.md) has the rest. Three things follow:
 
-- Settings are read from the container's environment first, then from `.env.default` and `.env`. The container's environment is fixed when the container is created. After changing a value the container already had, recreate it with `bin/semitexa server:restart app`.
+- Settings are read from the container's environment first, then from `.env.default` and `.env`. The container's environment is fixed when the container is created. A command in a container of its own has today's values. The running site has those it was started with; so has a command that runs inside it by `exec`, which also reads the lines `.env` has gained since. After changing or adding a setting of the site, recreate it with `bin/semitexa server:restart app`.
 - The health check of `update:packages:auto` is fetched from inside the container; the systemd wrapper's, after its restart, from the host. A URL both can reach is the published one, such as `http://127.0.0.1:9502/health` with your `SWOOLE_PORT`.
 - Only tools in the image are available. The scaffold image has `composer`, `git`, `tar` and the SSH client (`ssh`, `scp`). It has no Docker CLI and no `sshpass`.
 

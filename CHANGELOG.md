@@ -7,6 +7,16 @@ next release tag. This file is machine-read by `update:changelog` and the OS
 
 It begins with 2026.12.30.0435; what earlier releases changed is in their tags and pull requests.
 
+## Unreleased
+
+### Added
+- "Installation" describes `--essential`, the light set for a small site: what it leaves out, how such a project grows, and which file to commit.
+- A new page, "The Site, the Worker and Commands" (`runtime/containers`): what runs in which container, the two images of one `Dockerfile` (`HTTP_IMAGE`), how to share out memory and processors in `.env`, how a small site or a host of many sites starts PHP only when there is work, and what a request may not do (`#[CliOnly]`).
+- "Workers and Scheduling" describes `WORKER_ON_DEMAND`: a small site without a resident worker, and how late a job can start.
+
+### Fixed
+- `docs:claims` called a setting unknown when only the scaffold's shell reads it, such as `WORKER_REPLICAS` written with a value. It takes the names in `.env.default` too.
+
 ## 2026.12.31.0130 — 2026-12-31
 
 ### Added
