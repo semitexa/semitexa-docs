@@ -12,6 +12,7 @@ It begins with 2026.12.30.0435; what earlier releases changed is in their tags a
 ### Added
 - "Installation" describes `--essential`, the light set for a small site: what it leaves out, how such a project grows, and which file to commit.
 - A new page, "The Site, the Worker and Commands" (`runtime/containers`): what runs in which container, the two images of one `Dockerfile` (`HTTP_IMAGE`), how to share out memory and processors in `.env`, how a small site or a host of many sites starts PHP only when there is work, and what a request may not do (`#[CliOnly]`).
+- That page also says what a page may not do in the site's own image (start a program, load a library, change code), where it may write, and what this does not stop.
 - "Workers and Scheduling" describes `WORKER_ON_DEMAND`: a small site without a resident worker, and how late a job can start.
 
 ### Fixed
