@@ -506,6 +506,17 @@ final class TruthIndexBuilder
             }
         }
 
+        // What the scaffold's shell and compose files read, no PHP does:
+        // HTTP_IMAGE, WORKER_REPLICAS. The file a project's settings begin
+        // from names them, those that are off in a comment.
+        foreach (['', '/packages/semitexa-installer/scaffold', '/vendor/semitexa/installer/scaffold'] as $dir) {
+            $file = ProjectRoot::get() . $dir . '/.env.default';
+            if (is_file($file)) {
+                preg_match_all('/^(?:#[ \t]*)?([A-Z][A-Z0-9_]*)=/m', self::readSource($file), $matches);
+                $keys += array_fill_keys($matches[1], true);
+            }
+        }
+
         $names = array_keys($keys);
         sort($names);
 

@@ -101,6 +101,8 @@ final class TruthIndexBuilderTest extends TestCase
         symlink('someone@host.4242', $workspace . '/packages/semitexa-probe/src/.#Reader.php');
         mkdir($workspace . '/packages/semitexa-probe/tests', 0755, true);
         file_put_contents($workspace . '/packages/semitexa-probe/tests/ReaderTest.php', "<?php\ngetenv('PROBE_TEST_ONLY');\n");
+        // What no PHP reads: the scaffold's shell does, and .env.default names it, in a comment while it is off.
+        file_put_contents($workspace . '/.env.default', "# PROBE_IMAGE=small is the other one, in a sentence\n# PROBE_SHELL_OFF=1\nPROBE_SHELL=1\n  notes=1\n");
         $root->setValue(null, $workspace);
 
         try {
@@ -110,7 +112,7 @@ final class TruthIndexBuilderTest extends TestCase
             exec('rm -rf ' . escapeshellarg($base));
         }
 
-        self::assertSame(['APP_ENV', 'BOOT_STRICT_MODE', 'MAIL_FROM_NAME', 'PROBE_SEO_CRON', 'SWOOLE_LOG_ROTATION', 'WEBHOOK_BACKOFF_MULTIPLIER', 'WEBHOOK_TIMEOUT_SECONDS'], $keys, 'and not PROBE_TEST_ONLY, which only a test reads');
+        self::assertSame(['APP_ENV', 'BOOT_STRICT_MODE', 'MAIL_FROM_NAME', 'PROBE_IMAGE', 'PROBE_SEO_CRON', 'PROBE_SHELL', 'PROBE_SHELL_OFF', 'SWOOLE_LOG_ROTATION', 'WEBHOOK_BACKOFF_MULTIPLIER', 'WEBHOOK_TIMEOUT_SECONDS'], $keys, 'and not PROBE_TEST_ONLY, which only a test reads');
     }
 
     /**

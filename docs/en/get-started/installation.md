@@ -63,7 +63,7 @@ The project starts from [`semitexa/essential`](https://github.com/semitexa/semit
 
 - The packages are the same ones at the same versions. A project grows by `composer require`: `semitexa/media` for uploads, `semitexa/rbac` for signed-in pages, `semitexa/cms` for an admin. The README of `semitexa/essential` lists what each brings. With `semitexa/cms` most of the saving is gone.
 - The settings that make it light are in `.env.essential`. Commit that file: `.env` is not committed, and the first `bin/semitexa` command in a clone makes it from `.env.essential`.
-- PHP starts without imagick, which only `semitexa/media` calls. Take the line `PHP_INI_SCAN_DIR=…` out of `.env` and `.env.essential` before adding `semitexa/media` or `semitexa/cms`.
+- The site runs in an image of its own, without imagick and the tools only commands use (`HTTP_IMAGE`). `semitexa/media` needs no change there: it draws pictures in the worker. See [The Site, the Worker and Commands](../runtime/containers.md).
 - No worker process waits in memory: scheduled jobs are looked at once a minute (`WORKER_ON_DEMAND`). A package that brings a queue gets the resident worker back at the next `server:restart`.
 - The starter page is the `Welcome` module. The agent tools (`ai:verify`, `make:page`) are not in the light set: `composer require --dev semitexa/dev` adds them.
 
