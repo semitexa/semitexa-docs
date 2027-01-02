@@ -41,12 +41,7 @@ Applies to: class
 
 Takes no arguments.
 
-```php
-#[AsExternalSignInProvider]
-final class GithubSignIn implements ExternalSignInProviderInterface
-```
-
-— `vendor/semitexa/auth-github/src/Application/Service/GithubSignIn.php`
+_No usage found in this installation._
 
 ## `#[AuthLevel]`
 
