@@ -113,6 +113,56 @@ final class ArticleGridActions implements UiGridActionInterface
 - **Trust.** The action list, `actionHandler` and every other prop are signed into the grid. The server runs only an action the grid was rendered with, in a scope it offers, on at most 200 plain ids. The handler must still check that the visitor may run it, and which of the ids they may touch.
 - **Selection** covers only the rows on screen. A row that leaves the page leaves the selection, so a bulk action never reaches a row the visitor can no longer see.
 
+### Columns that stay in sight
+
+A grid wider than its place scrolls sideways between its first column and its actions, which stay. You do nothing for it, and nothing is pinned in a grid that fits.
+
+- **What stays.** The first column and the actions of the row. An id first in the list (`Field::id()`; in a feed that writes its own contract, the `idField` with `format: 'mono'`) tells nobody which row it is, so the column after it stays instead. The checkboxes of bulk actions stay with the first column. Without actions nothing stays at the end.
+- **A column says otherwise** in its field: `->pinStart()`, `->pinEnd()` or `->unpin()`. A feed that writes its own contract says `pin: 'start'`, `'end'` or `'none'` in `ui.columns`. When the column that would stay is unpinned, no other takes its place by itself: say `->pinStart()` on the one that should. Start and end are sides of the line, so in a right-to-left page they change places. Columns keep their order: one pinned in the middle stops at the edge when it gets there.
+- **How many.** Four at the start, the checkboxes counted, and three at the end, the actions counted. Of more than that, the ones nearest to the edge stay and the others scroll away.
+- **How wide.** Together the pinned columns take at most about 60% of the place, and each at most an equal part of that, however short the others are; none is wider than half of the place or than about 20rem. What is longer goes on in the next line. What nothing breaks, such as buttons in a row that does not wrap, belongs at the end: there its column may take more, and at the start it sticks out of its cell.
+- **In a narrow place**, under 30rem, only the first column pinned at the start stays, with the checkboxes. It is the same in a wider place when the pinned columns would take more than three quarters of it.
+- **The line** at the edge of a pinned column shows only while something is scrolled under it. A pinned cell has the colour of its row, also one that your CSS gives the row (`tr`). A colour you give to the cells instead lies over the one of the table, without the row's. A `background-image` on a pinned cell is not shown while the table is wider than its place.
+- **The keyboard** does not stop under a pinned column: the table scrolls until what has the focus is in sight.
+
+```php
+public function fields(): array
+{
+    return [
+        Field::id(),
+        Field::text('number')->sortable(),      // stays: the first one that is not the id
+        Field::text('customer'),
+        Field::text('address'),
+        Field::decimal('total')->pinEnd(),      // stays before the actions
+    ];
+}
+```
+
+`platform.table` does the same. Its first column stays, and so does a column with the key `actions`; a first column with the key `select` is the checkboxes. It does not know which column is an id, so a first column nobody reads says `pin: 'none'`, and the one after it `pin: 'start'`:
+
+```twig
+{{ component('platform.table', {rows: invoices, columns: [
+    {key: 'line', label: 'No.', pin: 'none'},
+    {key: 'number', label: 'Invoice', pin: 'start'},
+    {key: 'customer', label: 'Customer'},
+    {key: 'total', label: 'Total', align: 'end', pin: 'end'},
+]}) }}
+```
+
+A table of your own takes three attributes. `ui-pins` goes on the element that scrolls, with the table right in it (`ui-pins="select"` when the first pinned column is the checkboxes). `ui-pin` goes on the cells of a column, in the rows and in the header, which must be in a `<thead>`: `start-1`, `start-2` from the start, `end-1`, `end-2` from the end. What a cell holds goes in a `ui-pin-box`:
+
+```twig
+{{ asset_require('platform-ui:js:pinned-columns') }}
+<div ui-pins style="overflow: auto">
+    <table style="border-collapse: separate; border-spacing: 0">
+        <thead><tr><th ui-pin="start-1"><div ui-pin-box>Invoice</div></th><th>Customer</th>{# … more columns #}</tr></thead>
+        <tbody><tr><td ui-pin="start-1"><div ui-pin-box>INV-2041</div></td><td>Acme Industries</td>{# … #}</tr></tbody>
+    </table>
+</div>
+```
+
+The column is pinned once the table is wider than the element around it. Draw the lines between the rows of the table on the cells, with `border-collapse: separate` as here: a collapsed border does not move with a pinned cell. Behind a pinned cell is the colour the table stands on, read from its `background-color` and the ones around it; a picture or a gradient there is not repeated. Several controls in a cell at the end go in one element in the `ui-pin-box`: otherwise Safari may cut a wide one that nothing breaks, such as a `<select>`.
+
 ### A place that a grid or a form fills
 
 Put a grid alone in an element that says `ui-fill`, and it lays itself over it: the filters stay at the top, the pages at the bottom, and only the rows scroll, under a header that stays.

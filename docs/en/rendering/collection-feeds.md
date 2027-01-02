@@ -65,6 +65,7 @@ handler, a JSON response class and a Resource DTO.
 | a filterable number, date or moment | a range: the grid shows "from" and "to" inputs (`?filter=price:gte:10;price:lte:20`). A moment's "to" a day includes that whole day (UTC), and an end that is not a number or a real day is a typed 400 |
 | a filterable `choice` | its options served as `meta.filterOptions`, so the grid shows a select |
 | the field list | the contract's `ui` block: columns in order, their formats and badge tones, the filters, the row `idField` |
+| `pinStart()`, `pinEnd()`, `unpin()` | the column stays at that side while a wide grid scrolls sideways, or scrolls away with the others; unsaid, the grid keeps [its first column and its actions](components.md#columns-that-stay-in-sight) |
 | the model | the query, the tenant scope, and the **live watch**: its `#[ResourceKey]` (default: its table) |
 
 Every ORM write to the model already publishes an invalidation on its resource key. So the grid

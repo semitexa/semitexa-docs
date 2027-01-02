@@ -7,6 +7,12 @@ next release tag. This file is machine-read by `update:changelog` and the OS
 
 It begins with 2026.12.30.0435; what earlier releases changed is in their tags and pull requests.
 
+## Unreleased
+
+### Added
+- "Components" has "Columns that stay in sight": what a wide grid or table keeps while it scrolls sideways, how a column says otherwise, and the
+  attributes for a table of your own. "Collection Feeds" names `pinStart()`, `pinEnd()` and `unpin()`.
+
 ## 2027.01.02.0615 — 2027-01-02
 
 ### Added
