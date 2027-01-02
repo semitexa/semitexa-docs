@@ -12,6 +12,11 @@ It begins with 2026.12.30.0435; what earlier releases changed is in their tags a
 ### Added
 - "Components" has "Columns that stay in sight": what a wide grid or table keeps while it scrolls sideways, how a column says otherwise, and the
   attributes for a table of your own. "Collection Feeds" names `pinStart()`, `pinEnd()` and `unpin()`.
+- "What the Chat of Semitexa OS Knows": what the chat is told about whoever writes, when it says that it does not know, how a project tells it
+  its own words with `#[AsChatGuidance]`, what of a workaround can go, and what "Clear the conversation" deletes.
+
+### Fixed
+- Six pages name the documents they are related to under the key that is read (`related_documents`).
 
 ## 2027.01.02.0615 — 2027-01-02
 

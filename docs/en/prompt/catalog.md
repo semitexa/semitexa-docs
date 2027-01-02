@@ -13,7 +13,7 @@ keywords:
   - resources/prompts
   - Twig template
   - Application/Prompt
-relatedDocuments:
+related_documents:
   - prompt/overview
   - prompt/rendering
 ---

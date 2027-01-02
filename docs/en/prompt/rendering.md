@@ -13,7 +13,7 @@ keywords:
   - BoundPromptInterface
   - Twig
   - dot-access
-relatedDocuments:
+related_documents:
   - prompt/catalog
   - prompt/overrides
 ---

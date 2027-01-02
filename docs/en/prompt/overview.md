@@ -13,7 +13,7 @@ keywords:
   - prompt catalog
   - PromptTemplate
   - PromptRenderer
-relatedDocuments:
+related_documents:
   - prompt/catalog
   - prompt/rendering
   - llm/overview
