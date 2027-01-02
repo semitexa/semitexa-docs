@@ -7,7 +7,7 @@ next release tag. This file is machine-read by `update:changelog` and the OS
 
 It begins with 2026.12.30.0435; what earlier releases changed is in their tags and pull requests.
 
-## Unreleased
+## 2027.01.02.0615 — 2027-01-02
 
 ### Added
 - "Sign in through GitHub, GitLab or another provider" (`auth/external-sign-in`): setting a provider up with Semitexa OS, whose account a person gets, writing an adapter, and the two routes of a project without the OS.
