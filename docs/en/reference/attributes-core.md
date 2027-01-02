@@ -142,11 +142,11 @@ Applies to: class
 | `settings` | `array` | no |
 
 ```php
-#[AsDoctorCheck(name: 'auth-github.settings', package: 'semitexa/auth-github')]
-final class GithubSignInDoctorCheck implements DoctorCheckInterface
+#[AsDoctorCheck(name: 'cache.driver', package: 'semitexa/cache')]
+final class CacheDriverDoctorCheck implements DoctorCheckInterface
 ```
 
-— `vendor/semitexa/auth-github/src/Application/Service/GithubSignInDoctorCheck.php`
+— `vendor/semitexa/cache/src/Application/Service/CacheDriverDoctorCheck.php`
 
 ## `#[AsEvent]`
 
