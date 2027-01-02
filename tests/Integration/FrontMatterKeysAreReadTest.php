@@ -26,7 +26,7 @@ final class FrontMatterKeysAreReadTest extends TestCase
             if (preg_match('/\A---\n(.*?)\n---\n/s', (string) file_get_contents((string) $page), $frontMatter) !== 1) {
                 continue;
             }
-            preg_match_all('/^(\w+):/m', $frontMatter[1], $keys);
+            preg_match_all('/^([\w-]+):/m', $frontMatter[1], $keys);
             $seen += count($keys[1]);
             foreach (array_diff($keys[1], self::READ) as $key) {
                 $unread[] = basename((string) $page) . ': ' . $key;

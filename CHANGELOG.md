@@ -16,7 +16,7 @@ It begins with 2026.12.30.0435; what earlier releases changed is in their tags a
   its own words with `#[AsChatGuidance]`, what of a workaround can go, and what "Clear the conversation" deletes.
 
 ### Fixed
-- Six pages show the documents they are related to: their front matter named them under a key that nothing reads.
+- Six pages name the documents they are related to under the key that is read (`related_documents`).
 
 ## 2027.01.02.0615 — 2027-01-02
 
