@@ -13,7 +13,7 @@ keywords:
   - prompt:show
   - prompt:render
   - prompt:override
-relatedDocuments:
+related_documents:
   - prompt/overview
   - prompt/overrides
 ---

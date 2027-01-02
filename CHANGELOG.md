@@ -15,6 +15,9 @@ It begins with 2026.12.30.0435; what earlier releases changed is in their tags a
 - "What the Chat of Semitexa OS Knows": what the chat is told about whoever writes, when it says that it does not know, how a project tells it
   its own words with `#[AsChatGuidance]`, what of a workaround can go, and what "Clear the conversation" deletes.
 
+### Fixed
+- Six pages show the documents they are related to: their front matter named them under a key that nothing reads.
+
 ## 2027.01.02.0615 — 2027-01-02
 
 ### Added

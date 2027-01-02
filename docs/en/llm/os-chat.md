@@ -15,7 +15,7 @@ keywords:
   - recall
   - readOnly
   - Semitexa OS chat
-relatedDocuments:
+related_documents:
   - llm/skills
 ---
 # What the Chat of Semitexa OS Knows
@@ -23,6 +23,9 @@ relatedDocuments:
 The general chat of `semitexa/os` answers with a language model. A model that lacks a fact makes one up, so
 the console tells it three things with every request: who is writing, what it may take for known, and what
 your project says about itself.
+
+This came with the first release after `2027.01.02.0615`. With that one or an older one the chat knows none of it, so
+keep a workaround of your own until you have updated.
 
 ## Who is writing
 

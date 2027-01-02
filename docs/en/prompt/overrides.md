@@ -15,7 +15,7 @@ keywords:
   - per-tenant
   - prompt_guidance
   - guidance
-relatedDocuments:
+related_documents:
   - prompt/rendering
   - prompt/cli
 ---

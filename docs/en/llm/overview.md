@@ -13,7 +13,7 @@ keywords:
   - custom tools
   - SkillManifest
   - policy-aware execution
-relatedDocuments:
+related_documents:
   - prompt/overview
 ---
 # LLM Module Overview
